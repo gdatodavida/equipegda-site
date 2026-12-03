@@ -140,9 +140,17 @@
     </div>
 
     <div class="card">
+      <div class="secao">Seu WhatsApp</div>
+      <span class="dica">É por aqui que a equipe e o suporte falam com você. Se tiver outro número, coloque no WhatsApp 2.</span>
+      <div class="grade">
+        <label>WhatsApp 1 (principal)<input id="f-telefone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="15" placeholder="(73) 91234-5678"></label>
+        <label>WhatsApp 2 (opcional)<input id="f-telefone_2" type="tel" inputmode="numeric" maxlength="15" placeholder="(73) 91234-5678"></label>
+      </div>
+    </div>
+
+    <div class="card">
       <div class="secao">Seu contato</div>
       <div class="grade">
-        <label>WhatsApp<input id="f-telefone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="15" placeholder="(73) 91234-5678"></label>
         <label>Apelido<input id="f-apelido" type="text" maxlength="40" placeholder="Como te chamam"></label>
         <label class="inteira">E-mail<input id="f-email" type="email" autocomplete="email" maxlength="120" placeholder="seuemail@exemplo.com"></label>
       </div>
@@ -276,6 +284,7 @@
   TELEFONES.forEach(function (k) {
     $('f-' + k).addEventListener('input', function (e) { var f = fmtTel(e.target.value); if (e.target.value !== f) e.target.value = f; });
   });
+  $('f-telefone_2').addEventListener('input', function (e) { var f = fmtTel(e.target.value); if (e.target.value !== f) e.target.value = f; });
   $('lg-num').addEventListener('input', function (e) { var d = soDigitos(e.target.value).slice(0, 6); if (d !== e.target.value) e.target.value = d; });
   function limparSalvo() { $('salvo').hidden = true; }
   $('tela-dados').addEventListener('input', limparSalvo);
@@ -435,11 +444,21 @@
       el.value = v;
       if (el.tagName === 'SELECT' && el.value !== v) el.value = ''; // valor antigo fora da lista
     });
+    $('f-telefone_2').value = fmtTel(d.telefone_2 || '');
+    carregarWhatsapp2();
     simnao = {};
     CAMPOS_SIMNAO.forEach(function (k) { simnao[k] = d[k] === 'sim' || d[k] === 'nao' ? d[k] : null; });
     pintarSimNao(); blocosVeiculo();
     $('salvo').hidden = true; erroEm('dados-erro', '');
     document.querySelectorAll('.invalido').forEach(function (el) { el.classList.remove('invalido'); });
+  }
+
+  // WhatsApp 2: coluna pilotos.telefone_2, lida e gravada por funções próprias
+  // (meu_whatsapp_2 / salvar_meu_whatsapp_2 — supabase-whatsapp-2.sql).
+  function carregarWhatsapp2() {
+    Promise.resolve(sb.rpc('meu_whatsapp_2')).then(function (r) {
+      if (r && !r.error && typeof r.data === 'string' && document.activeElement !== $('f-telefone_2')) $('f-telefone_2').value = fmtTel(r.data);
+    }, function () {});
   }
 
   var MSG_ERRO = {
@@ -465,6 +484,9 @@
       if (envio[k] && (d.length < 10 || d.length > 11)) { $('f-' + k).classList.add('invalido'); problema = problema || 'Confira o número de WhatsApp destacado (com DDD).'; }
       if (envio[k]) envio[k] = d;
     });
+    var tel2 = soDigitos($('f-telefone_2').value);
+    if (tel2 && (tel2.length < 10 || tel2.length > 11)) { $('f-telefone_2').classList.add('invalido'); problema = problema || 'Confira o WhatsApp 2 (com DDD).'; }
+    if (tel2 && envio.telefone && tel2 === envio.telefone) { $('f-telefone_2').classList.add('invalido'); problema = problema || 'O WhatsApp 2 é igual ao WhatsApp 1. Deixe em branco se não tiver outro número.'; }
     if (!envio.telefone) { $('f-telefone').classList.add('invalido'); problema = problema || 'Seu WhatsApp não pode ficar vazio.'; }
     if (envio.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(envio.email)) { $('f-email').classList.add('invalido'); problema = problema || 'Confira o e-mail.'; }
     [1, 2].forEach(function (n) {
@@ -484,10 +506,14 @@
         erroEm('dados-erro', MSG_ERRO[cod] || (/telefone_invalido/.test(cod) ? 'Confira os números de WhatsApp (com DDD).' : 'Não foi possível salvar agora. Tente de novo.'));
         return;
       }
-      Promise.resolve(sb.rpc('meus_dados')).then(function (r2) {
-        var d = r2 && !r2.error && (Array.isArray(r2.data) ? r2.data[0] : r2.data);
-        if (d) preencher(d);
-        $('salvo').hidden = false;
+      Promise.resolve(sb.rpc('salvar_meu_whatsapp_2', { p_telefone: tel2 || null })).then(function (r3) {
+        var erroTel2 = r3 && r3.error;
+        Promise.resolve(sb.rpc('meus_dados')).then(function (r2) {
+          var d = r2 && !r2.error && (Array.isArray(r2.data) ? r2.data[0] : r2.data);
+          if (d) preencher(d);
+          if (erroTel2) { $('f-telefone_2').value = fmtTel(tel2); erroEm('dados-erro', 'Seus dados foram salvos, mas não deu para salvar o WhatsApp 2. Tente de novo.'); return; }
+          $('salvo').hidden = false;
+        });
       });
     }, function () { btn.disabled = false; btn.textContent = 'Salvar alterações'; erroEm('dados-erro', 'Sem conexão agora. Tente de novo.'); });
   });

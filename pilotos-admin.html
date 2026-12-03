@@ -180,6 +180,7 @@
       <label class="inteira">Nome completo<input id="f-nome_completo" type="text"></label>
       <label>Apelido<input id="f-apelido" type="text"></label>
       <label>WhatsApp<input id="f-telefone" type="tel" inputmode="numeric" placeholder="73991234567"></label>
+      <label>WhatsApp 2<input id="f-telefone_2" type="tel" inputmode="numeric" placeholder="opcional"></label>
     </div>
 
     <div class="secao">Adesivo</div>
@@ -242,8 +243,8 @@
 (function () {
   'use strict';
   var sb = window.gdaSupabase;
-  var CAMPOS = 'id,num,nome,situacao,adesivo_entregue,adesivo_pago,observacoes,nome_completo,apelido,telefone,data_nascimento,nascimento_texto,contato_emergencia_1,contato_emergencia_2,contato_emergencia_1_nome,contato_emergencia_1_parentesco,contato_emergencia_1_whatsapp,contato_emergencia_2_nome,contato_emergencia_2_parentesco,contato_emergencia_2_whatsapp,tipo_sanguineo,moto,origem,cadastro_site_id,updated_at,atualizado_por,auth_user_id,acesso_membro_em';
-  var EDITAVEIS = ['nome','situacao','adesivo_entregue','adesivo_pago','observacoes','nome_completo','apelido','telefone','data_nascimento','contato_emergencia_1_nome','contato_emergencia_1_parentesco','contato_emergencia_1_whatsapp','contato_emergencia_2_nome','contato_emergencia_2_parentesco','contato_emergencia_2_whatsapp','tipo_sanguineo','moto'];
+  var CAMPOS = 'id,num,nome,situacao,adesivo_entregue,adesivo_pago,observacoes,nome_completo,apelido,telefone,telefone_2,data_nascimento,nascimento_texto,contato_emergencia_1,contato_emergencia_2,contato_emergencia_1_nome,contato_emergencia_1_parentesco,contato_emergencia_1_whatsapp,contato_emergencia_2_nome,contato_emergencia_2_parentesco,contato_emergencia_2_whatsapp,tipo_sanguineo,moto,origem,cadastro_site_id,updated_at,atualizado_por,auth_user_id,acesso_membro_em';
+  var EDITAVEIS = ['nome','situacao','adesivo_entregue','adesivo_pago','observacoes','nome_completo','apelido','telefone','telefone_2','data_nascimento','contato_emergencia_1_nome','contato_emergencia_1_parentesco','contato_emergencia_1_whatsapp','contato_emergencia_2_nome','contato_emergencia_2_parentesco','contato_emergencia_2_whatsapp','tipo_sanguineo','moto'];
   var SIT = { credenciado: 'Credenciado', pendente: 'Pendente', sem_numero: 'Sem número', livre: 'Livre', reservado: 'Reservado', bloqueado: 'Bloqueado', indisponivel: 'Indisponível' };
   var POR_PAGINA = 80;
   var VEIC = { moto: 'Moto', carro: 'Carro', ambos: 'Moto e carro' };
@@ -598,6 +599,7 @@
     });
     if (temColunaVeiculo) dados.veiculo_tipo = $('f-veiculo_tipo').value || null;
     if (dados.telefone) dados.telefone = soDigitos(dados.telefone);
+    if (dados.telefone_2) dados.telefone_2 = soDigitos(dados.telefone_2) || null;
     ['contato_emergencia_1_whatsapp', 'contato_emergencia_2_whatsapp'].forEach(function (k) { if (dados[k]) dados[k] = soDigitos(dados[k]); });
     var numTxt = $('f-num').value.trim();
     dados.num = numTxt ? parseInt(numTxt, 10) : null;
