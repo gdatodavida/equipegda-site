@@ -442,7 +442,7 @@
               <label for="vCliente">Cliente (opcional)</label>
               <input type="text" id="vCliente" list="vClienteList" placeholder="Buscar por nome ou número — deixe em branco para venda avulsa" autocomplete="off">
               <datalist id="vClienteList"></datalist>
-              <span class="hint">Vem da sua planilha de clientes. Se não encontrar ou deixar em branco, a venda fica avulsa (sem cliente vinculado), do mesmo jeito de sempre.</span>
+              <span class="hint">Vem da lista de Pilotos do /admin (busque pelo número ou nome). Se não encontrar ou deixar em branco, a venda fica avulsa (sem cliente vinculado), do mesmo jeito de sempre.</span>
             </div>
             <div class="field span2">
               <label>Forma de pagamento</label>
@@ -597,7 +597,7 @@
           <tbody></tbody>
         </table>
       </div>
-      <div class="empty" id="emptyClientes" hidden><b>Nenhum cliente encontrado</b>Sua lista de clientes vem direto da sua planilha do Google Sheets — cadastre ou edite por lá.</div>
+      <div class="empty" id="emptyClientes" hidden><b>Nenhum cliente encontrado</b>A lista de clientes vem dos Pilotos do /admin — cadastre ou edite por lá.</div>
       <div class="empty" id="clientesSemConexao" hidden><b>Não foi possível carregar os clientes</b>Confira se a planilha de clientes ainda está compartilhada com a conta usada no Apps Script.</div>
     </div>
   </section>
@@ -1639,19 +1639,48 @@
      o número do cliente da venda com o número de piloto. O link é wa.me
      normal: no Android, o gda-admin.js abre no WhatsApp Business (suporte). */
   var pilotosZap = {};   // num do piloto -> { tel, nome }
-  function carregarTelefonesPilotos(){
-    var sb = window.gdaSupabase; if(!sb) return;
-    Promise.resolve(sb.from('pilotos').select('num,telefone,apelido,nome,nome_completo').not('num','is',null).limit(5000)).then(function(r){
+
+  /* ---------- clientes = pilotos do Supabase ----------
+     A lista de clientes vem da tabela pilotos do Supabase (cadastro mestre):
+     todo piloto com número (credenciado ou pendente) já aparece aqui na hora.
+     Clientes da planilha antiga que não são pilotos continuam aparecendo
+     (somados no fim). Se o Supabase falhar, volta a usar só a planilha. */
+  var planilhaClientes = [], planilhaErro = '';
+  var pilotosClientes = null;      // null = ainda não carregou / falhou
+  var pilotosCarregadoEm = 0;
+  function montarClientes(){
+    if(pilotosClientes){
+      var ids = {};
+      pilotosClientes.forEach(function(c){ ids[c.id] = true; });
+      var extras = planilhaClientes.filter(function(c){ return !ids[String(c.id==null?'':c.id).trim()]; });
+      state.customers = pilotosClientes.concat(extras);
+      state.customersError = '';
+    } else {
+      state.customers = planilhaClientes;
+      state.customersError = planilhaErro;
+    }
+  }
+  function carregarPilotos(){
+    var sb = window.gdaSupabase; if(!sb) return Promise.resolve();
+    pilotosCarregadoEm = Date.now();
+    return Promise.resolve(sb.from('pilotos').select('num,nome,nome_completo,apelido,telefone,situacao').not('num','is',null).order('num',{ascending:true}).limit(5000)).then(function(r){
       if(!r || r.error || !r.data) return;
-      var m = {};
+      var lista = [], zap = {};
       r.data.forEach(function(p){
+        if(p.situacao!=='credenciado' && p.situacao!=='pendente') return;
+        var nome = String(p.nome||p.nome_completo||p.apelido||'').trim();
+        if(!nome) return;
+        lista.push({ id:String(p.num), name:nome });
         var d = String(p.telefone||'').replace(/\D/g,'');
-        if(!d) return;
-        if(d.length<=11) d = '55'+d;
-        m[String(p.num)] = { tel:d, nome:(p.apelido||p.nome||String(p.nome_completo||'').split(' ')[0]||'') };
+        if(d){
+          if(d.length<=11) d = '55'+d;
+          zap[String(p.num)] = { tel:d, nome:(p.apelido||p.nome||String(p.nome_completo||'').split(' ')[0]||'') };
+        }
       });
-      pilotosZap = m;
-      renderReceber();
+      pilotosClientes = lista;
+      pilotosZap = zap;
+      montarClientes();
+      renderAll();
     }).catch(function(){});
   }
   function zapCobrancaHtml(g){
@@ -2043,8 +2072,10 @@
       state.products = res.products || [];
       state.sales = res.sales || [];
       state.movements = res.movements || [];
-      state.customers = res.customers || [];
-      state.customersError = res.customers_error || '';
+      planilhaClientes = res.customers || [];
+      planilhaErro = res.customers_error || '';
+      montarClientes();
+      if(Date.now()-pilotosCarregadoEm > 60000) carregarPilotos();
       apiOk = true;
       setConn('on');
       renderAll();
@@ -2084,7 +2115,7 @@
     document.getElementById('vData').value = todayISO();
     renderAll();
     refreshAll(false);
-    carregarTelefonesPilotos();
+    carregarPilotos();
     setInterval(function(){ refreshAll(false); }, 20000);
     document.addEventListener('visibilitychange', function(){
       if(document.visibilityState==='visible'){ refreshAll(false); }
