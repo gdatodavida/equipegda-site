@@ -1617,12 +1617,13 @@
     state.sales.filter(isPending).forEach(function(s){
       var key = s.order_id || s.id;
       if(!groupsMap[key]){
-        groupsMap[key] = { key:key, ids:[], products:[], qty:0, total:0, paid:0, falta:0, date:s.date, seller:s.seller, customer_name:s.customer_name, note:s.note, comprovante_url:'', ts:0 };
+        groupsMap[key] = { key:key, ids:[], products:[], productsTxt:[], customer_id:s.customer_id, qty:0, total:0, paid:0, falta:0, date:s.date, seller:s.seller, customer_name:s.customer_name, note:s.note, comprovante_url:'', ts:0 };
         order.push(key);
       }
       var g = groupsMap[key];
       g.ids.push(s.id);
       g.products.push(fmtInt(s.qty)+'× '+escapeHtml(s.product_name));
+      g.productsTxt.push(fmtInt(s.qty)+'× '+String(s.product_name||''));
       g.qty += Number(s.qty)||0;
       g.total += Number(s.total)||0;
       g.paid += paidAmountOf(s);
@@ -1631,6 +1632,46 @@
       if((s.ts||0) > g.ts) g.ts = s.ts||0;
     });
     return order.map(function(k){ return groupsMap[k]; }).sort(function(a,b){ return b.ts-a.ts; });
+  }
+
+  /* ---------- WhatsApp de cobrança (aba A receber) ----------
+     O telefone vem da ficha do piloto no Supabase (tabela pilotos), casando
+     o número do cliente da venda com o número de piloto. O link é wa.me
+     normal: no Android, o gda-admin.js abre no WhatsApp Business (suporte). */
+  var pilotosZap = {};   // num do piloto -> { tel, nome }
+  function carregarTelefonesPilotos(){
+    var sb = window.gdaSupabase; if(!sb) return;
+    Promise.resolve(sb.from('pilotos').select('num,telefone,apelido,nome,nome_completo').not('num','is',null).limit(5000)).then(function(r){
+      if(!r || r.error || !r.data) return;
+      var m = {};
+      r.data.forEach(function(p){
+        var d = String(p.telefone||'').replace(/\D/g,'');
+        if(!d) return;
+        if(d.length<=11) d = '55'+d;
+        m[String(p.num)] = { tel:d, nome:(p.apelido||p.nome||String(p.nome_completo||'').split(' ')[0]||'') };
+      });
+      pilotosZap = m;
+      renderReceber();
+    }).catch(function(){});
+  }
+  function zapCobrancaHtml(g){
+    var cid = String(g.customer_id==null?'':g.customer_id).trim();
+    var info = cid && pilotosZap[cid];
+    if(!info){
+      var motivo = !cid ? 'Venda sem cliente vinculado' : 'Piloto sem WhatsApp na ficha';
+      return '<span title="'+motivo+'" style="font-size:12px; color:var(--ink-faint);">sem WhatsApp</span>';
+    }
+    var nome = String(info.nome||'').trim() || String(g.customer_name||'').trim();
+    var msg = 'Olá'+(nome?', '+nome:'')+'! Aqui é do Suporte da Equipe GDA. 🏍️\n\n'+
+      'Consta uma pendência de pagamento no seu nome:\n'+
+      '• '+g.productsTxt.join(', ')+(g.date ? ' (compra de '+fmtDateBR(g.date)+')' : '')+'\n'+
+      '• Total: '+fmtMoney(g.total)+(g.paid>0 ? ' · já pago: '+fmtMoney(g.paid) : '')+'\n'+
+      '• *Falta pagar: '+fmtMoney(g.falta)+'*\n\n'+
+      'Consegue acertar? Se já pagou, é só mandar o comprovante aqui. Obrigado! 🤝';
+    var url = 'https://wa.me/'+info.tel+'?text='+encodeURIComponent(msg);
+    return '<a class="btn btn-sm" href="'+escapeHtml(url)+'" target="_blank" rel="noopener" style="background:#25D366; color:#0B2E17; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">'+
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.4-4.2A8 8 0 1 1 9 18.5L4 20Z"></path></svg>'+
+      'Cobrar no WhatsApp</a>';
   }
 
   function renderReceber(){
@@ -1654,6 +1695,7 @@
         '<td>'+escapeHtml(g.seller)+'</td>'+
         '<td style="color:var(--ink-faint); font-size:12.5px;">'+escapeHtml(g.note||'')+'</td>'+
         '<td><div class="row-flex" style="gap:6px; flex-wrap:wrap;">'+
+          zapCobrancaHtml(g)+
           '<button class="btn btn-primary btn-sm receberBtn" data-ids="'+g.ids.join(',')+'" data-method="pix">Quitar restante via Pix</button>'+
           '<button class="btn btn-ghost btn-sm receberBtn" data-ids="'+g.ids.join(',')+'" data-method="dinheiro">Quitar restante em Dinheiro</button>'+
           comprovanteHtml+
@@ -2042,6 +2084,7 @@
     document.getElementById('vData').value = todayISO();
     renderAll();
     refreshAll(false);
+    carregarTelefonesPilotos();
     setInterval(function(){ refreshAll(false); }, 20000);
     document.addEventListener('visibilitychange', function(){
       if(document.visibilityState==='visible'){ refreshAll(false); }

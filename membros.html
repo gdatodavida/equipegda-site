@@ -299,7 +299,7 @@
       var c = r && !r.error && (Array.isArray(r.data) ? r.data[0] : r.data);
       if (!c || !c.valido) { mostrar('tela-convite-ruim'); return; }
       $('topo-titulo').textContent = 'Olá' + (c.primeiro_nome ? ', ' + c.primeiro_nome : '') + '!';
-      $('topo-texto').textContent = 'Piloto Nº ' + c.num + ' — este é o seu acesso à Área do Piloto da Equipe GDA.';
+      $('topo-texto').textContent = (c.num !== null && Number(c.num) === 0 ? 'Piloto ADM' : 'Piloto Nº ' + c.num) + ' — este é o seu acesso à Área do Piloto da Equipe GDA.';
       $('convite-titulo').textContent = c.ja_tem_acesso ? 'Crie uma nova senha' : 'Crie sua senha';
       $('convite-texto').textContent = c.ja_tem_acesso
         ? 'Você já tinha acesso. A senha antiga deixa de valer quando você criar esta.'
@@ -420,13 +420,13 @@
     var primeiro = String(d.apelido || d.nome_completo || d.nome || '').trim().split(/\s+/)[0];
     $('topo-titulo').textContent = 'Olá' + (primeiro ? ', ' + primeiro : '') + '!';
     $('topo-texto').textContent = 'Confira seus dados e atualize o que mudou. Toque em “Salvar alterações” no final.';
-    $('d-num').textContent = d.num != null ? d.num : '—';
+    $('d-num').textContent = Number(d.num) === 0 && d.num !== null ? 'ADM' : (d.num != null ? d.num : '—');
     $('d-nome').textContent = d.nome || d.nome_completo || '';
     $('d-situacao').textContent = d.situacao === 'credenciado' ? 'Membro credenciado ✓' : d.situacao;
     $('d-nome-completo').textContent = d.nome_completo || d.nome || '—';
     $('d-nasc').textContent = dataBR(d.data_nascimento);
     $('d-adesivo').textContent = d.adesivo_entregue ? 'Entregue ✓' : d.adesivo_pago ? 'Pago — falta retirar' : '—';
-    $('link-suporte-dados').href = zap('Olá! Sou o piloto Nº ' + d.num + ' e preciso corrigir um dado no meu cadastro: ');
+    $('link-suporte-dados').href = zap('Olá! Sou o ' + (Number(d.num) === 0 && d.num !== null ? 'piloto ADM' : 'piloto Nº ' + d.num) + ' e preciso corrigir um dado no meu cadastro: ');
     CAMPOS_TEXTO.forEach(function (k) {
       var el = $('f-' + k), v = d[k] == null ? '' : String(d[k]);
       if (TELEFONES.indexOf(k) > -1) v = fmtTel(v);

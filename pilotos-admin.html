@@ -138,6 +138,7 @@
         <option value="v_sem">Veículo não informado</option>
       </optgroup>
     </select>
+    <button class="btn" type="button" id="btn-novo">+ Novo piloto</button>
   </div>
 
   <div class="tabela">
@@ -405,6 +406,7 @@
   $('busca').addEventListener('input', function () { clearTimeout(tBusca); tBusca = setTimeout(function () { mostrando = POR_PAGINA; desenhar(); }, 150); });
   $('filtro').addEventListener('change', function () { mostrando = POR_PAGINA; desenhar(); });
   $('btn-mais').addEventListener('click', function () { mostrando += POR_PAGINA; desenhar(); });
+  $('btn-novo').addEventListener('click', function () { abrir(null); });
   $('linhas').addEventListener('click', function (e) {
     if (e.target.closest('[data-link]')) return; // clique no WhatsApp abre a conversa
     var tr = e.target.closest('tr'); if (!tr) return;
@@ -415,7 +417,7 @@
   function abrir(p) {
     atual = p || null;
     var v = p || { situacao: 'credenciado', adesivo_pago: false, adesivo_entregue: false };
-    $('ed-titulo').textContent = p ? (p.num != null ? 'Piloto Nº ' + p.num : 'Cadastro sem número') : 'Novo piloto';
+    $('ed-titulo').textContent = p ? (p.num === 0 ? 'Piloto ADM' : p.num != null ? 'Piloto Nº ' + p.num : 'Cadastro sem número') : 'Novo piloto';
     $('f-num').value = v.num != null ? v.num : '';
     EDITAVEIS.forEach(function (k) {
       var el = $('f-' + k); if (!el) return;
