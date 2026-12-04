@@ -46,7 +46,8 @@
   .gda-lightbox-close { position: absolute; top: 16px; right: 16px; width: 44px; height: 44px; border-radius: 999px; border: 1px solid rgba(245,241,234,0.28); background: rgba(20,17,15,0.7); color: #F5F1EA; font-size: 24px; line-height: 1; cursor: pointer; }
   .gda-stat-shadow > span { text-shadow: 0 1px 2px rgba(0,0,0,0.9), 0 2px 10px rgba(0,0,0,0.75); }
   .gda-mslide-dots { position: absolute !important; left: 50% !important; bottom: 12px !important; transform: translateX(-50%); width: max-content !important; padding: 8px 14px !important; border-radius: 999px; background: rgba(20,17,15,0.55) !important; z-index: 3; gap: 10px !important; }
-  .gda-mslide-dots .gda-mdot { position: relative; overflow: hidden; width: 34px !important; height: 6px !important; background: rgba(245,241,234,0.25) !important; cursor: pointer; }
+  .gda-mslide-dots .gda-mdot { position: relative; overflow: hidden; width: 8px !important; height: 8px !important; background: rgba(245,241,234,0.35) !important; cursor: pointer; transition: width .45s cubic-bezier(.22,.61,.36,1), background-color .45s ease; }
+  .gda-mslide-dots .gda-mdot.ativo { width: 44px !important; background: rgba(245,241,234,0.22) !important; }
   .gda-mdot i { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: #ffdb00; border-radius: 999px; }
   .gda-mslide { will-change: transform; }
   .gda-mslide-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 52px; height: 52px; border-radius: 999px; border: 1px solid rgba(245,241,234,0.28); background: rgba(20,17,15,0.55); color: #F5F1EA; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
@@ -93,7 +94,8 @@
     .gda-mslide-shade { display: block !important; }
     .gda-mslide-cap { display: flex !important; }
     .gda-mslide-dots { position: static !important; transform: none !important; left: auto !important; bottom: auto !important; width: auto !important; border-radius: 0 !important; background: #14110F !important; padding: 7px 0 !important; gap: 8px !important; }
-    .gda-mslide-dots .gda-mdot { width: 26px !important; height: 5px !important; }
+    .gda-mslide-dots .gda-mdot { width: 7px !important; height: 7px !important; }
+    .gda-mslide-dots .gda-mdot.ativo { width: 34px !important; }
     .gda-mslide-arrow { display: none !important; }
     .gda-mslide-cap { left: 20px !important; right: 20px !important; bottom: 20px !important; gap: 6px !important; }
     .gda-mslide-cap .gda-mslide-cap-k { font-size: 12px !important; }
@@ -593,8 +595,9 @@
     dots.forEach(function (d, i) {
       var bar = d.querySelector('i');
       if (!bar) return;
+      d.classList.toggle('ativo', i === idx);
       bar.style.transition = 'none';
-      bar.style.width = i < idx ? '100%' : '0';
+      bar.style.width = '0';
       if (i === idx && !reduz) {
         void bar.offsetWidth;
         bar.style.transition = 'width ' + AUTO_MS + 'ms linear';
