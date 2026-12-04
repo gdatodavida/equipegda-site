@@ -32,7 +32,7 @@
   .linha{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
   .campo{font-family:'Manrope',sans-serif;font-size:15px;color:var(--g-txt);background:var(--g-campo);border:1px solid rgba(var(--g-ink-rgb),.16);border-radius:10px;padding:11px 13px;outline:none;}
   .campo:focus{border-color:var(--g-am-txt);}
-  #f-titulo{flex:1;min-width:0;font-size:16px;font-weight:600;}
+  #f-titulo{flex:1 1 220px;min-width:0;width:auto;min-height:46px;font-size:16px;font-weight:600;line-height:1.4;resize:none;overflow:hidden;display:block;}
   textarea.campo{width:100%;min-height:70px;resize:vertical;}
   .rot{font-size:12px;font-weight:700;color:var(--g-txt3);text-transform:uppercase;letter-spacing:.08em;}
   .seg{display:inline-flex;gap:6px;flex-wrap:wrap;}
@@ -128,6 +128,9 @@
   .campo.preenchido{border-color:var(--g-am-txt);box-shadow:0 0 0 2px rgba(var(--g-ink-rgb),.06);}
   @media (max-width:760px){
     main{padding:24px 14px 80px;}
+    /* celular: o texto da pendência ocupa a linha toda; microfone e Adicionar ficam embaixo */
+    #form > .linha:first-child #f-titulo{order:-1;flex-basis:100%;}
+    #form > .linha:first-child #btn-salvar{flex:1;}
     h1{font-size:38px;}
     .resumo{grid-template-columns:repeat(2,1fr);}
     .card{padding:16px;}
@@ -162,7 +165,7 @@
   <form class="card form" id="form" autocomplete="off">
     <div class="linha">
       <button type="button" class="mic" id="btn-mic" hidden aria-label="Falar a pendência" title="Falar a pendência"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v4"></path></svg></button>
-      <input class="campo" id="f-titulo" maxlength="300" placeholder="O que precisa ser feito?" required>
+      <textarea class="campo" id="f-titulo" rows="1" maxlength="300" placeholder="O que precisa ser feito?" required></textarea>
       <button class="btn" type="submit" id="btn-salvar">Adicionar</button>
     </div>
 
@@ -597,9 +600,26 @@
   });
   $('btn-det').addEventListener('click', function () { $('f-det').hidden = false; $('btn-det').hidden = true; $('f-det').focus(); });
 
+  // Campo "O que precisa ser feito?": cresce conforme o texto, para ver tudo o que foi digitado.
+  function ajustarTitulo() {
+    var el = $('f-titulo'); if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 2 + 'px';
+  }
+  $('f-titulo').addEventListener('input', ajustarTitulo);
+  window.addEventListener('resize', ajustarTitulo);
+  // Enter adiciona (como antes); Shift+Enter não quebra linha — o texto segue numa linha só e o campo só aumenta a altura.
+  $('f-titulo').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      var f = $('form'); if (f.requestSubmit) f.requestSubmit(); else $('btn-salvar').click();
+    }
+  });
+
   function limparForm() {
     editandoId = '';
     $('form').reset();
+    setTimeout(ajustarTitulo, 0);
     $('f-etq').value = ''; $('f-resp').value = '';
     var c = ''; try { c = localStorage.getItem(CHAVE_CAT) || ''; } catch (e) {}
     marcarRadio('cat', liberado && CATS[c] ? c : 'gda');
@@ -613,7 +633,7 @@
 
   function editar(it) {
     editandoId = it.id;
-    $('f-titulo').value = it.titulo || '';
+    $('f-titulo').value = it.titulo || ''; ajustarTitulo();
     marcarRadio('cat', it.categoria);
     $('f-data').value = it.data || '';
     $('f-hora').value = it.hora ? it.hora.slice(0, 5) : '';
@@ -817,7 +837,7 @@ function interpretarFala(texto, hojeStr) {
     function aplicar(texto) {
       var r = interpretarFala(texto, hoje());
       if (!r.titulo) { aviso('Não entendi. Toque no microfone e fale de novo.'); return; }
-      $('f-titulo').value = r.titulo; marcar('f-titulo');
+      $('f-titulo').value = r.titulo; marcar('f-titulo'); ajustarTitulo();
       // cada fala começa do zero (a categoria escolhida continua, se não for dita)
       $('f-data').value = ''; $('f-hora').value = ''; $('f-prio').value = 'normal';
       var partes = [];
@@ -849,7 +869,7 @@ function interpretarFala(texto, hojeStr) {
         for (var i = e.resultIndex; i < e.results.length; i++) {
           if (e.results[i].isFinal) finalTxt += e.results[i][0].transcript; else parcial += e.results[i][0].transcript;
         }
-        $('f-titulo').value = (finalTxt + ' ' + parcial).trim();
+        $('f-titulo').value = (finalTxt + ' ' + parcial).trim(); ajustarTitulo();
       };
       rec.onerror = function (e) {
         parar();
