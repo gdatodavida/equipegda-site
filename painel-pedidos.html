@@ -27,7 +27,7 @@
       <div style="display: flex; flex-direction: column; gap: 8px;">
         <span style="font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--g-am-txt);">Painel administrativo</span>
         <h1 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 32px; color: var(--g-txt);">Pedidos — Camisa Oficial GDA</h1>
-        <p style="margin: 0; font-family: 'Manrope', sans-serif; font-size: 14px; line-height: 1.6; color: var(--g-txt3);">Toda vez que alguém envia o formulário de pedido, a linha aparece aqui automaticamente. Clique no WhatsApp de qualquer pedido pra falar direto com a pessoa. Pedidos com Pix não pago ficam como “Aguardando Pix” (no parcelado, o Pix é da entrada de 50%): use “Copiar link de pagamento” ou “Lembrar no WhatsApp” para a pessoa voltar direto ao Pix. Se ninguém pagar em 48 h, o pedido é cancelado sozinho. No parcelado, depois da entrada o pedido fica como “Entrada paga ✓” até você marcar a 2ª parcela como recebida.</p>
+        <p style="margin: 0; font-family: 'Manrope', sans-serif; font-size: 14px; line-height: 1.6; color: var(--g-txt3);">Toda vez que alguém envia o formulário de pedido, a linha aparece aqui automaticamente. Clique no WhatsApp de qualquer pedido pra falar direto com a pessoa. Pedidos com Pix não pago ficam como “Aguardando Pix” (no parcelado, o Pix é da entrada de 50%): use “Copiar link de pagamento” ou “Lembrar no WhatsApp” para a pessoa voltar direto ao Pix. Se ninguém pagar em 48 h, o pedido é cancelado sozinho. No parcelado, depois da entrada o pedido fica como “Entrada paga ✓” até você marcar a 2ª parcela como recebida. Quando o piloto buscar a camisa, toque em “Marcar retirada” (dois toques) e use os filtros “A retirar” / “Já retiraram”.</p>
       </div>
 
       <div style="display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; padding: 14px 18px; background: var(--g-card); border: 1px solid rgba(var(--g-ink-rgb),0.08); border-radius: 14px;">
@@ -59,6 +59,18 @@
       </div>
 
       <div id="status-msg" style="font-family: 'Manrope', sans-serif; font-size: 14px; color: var(--g-txt3);">Carregando pedidos…</div>
+
+      <div id="retirada-barra" hidden style="display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding: 14px 18px; background: var(--g-card); border: 1px solid rgba(var(--g-ink-rgb),0.08); border-radius: 14px;">
+        <div style="display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 220px;">
+          <span style="font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 16px; color: var(--g-txt);">Retirada das camisas</span>
+          <span id="retirada-resumo" style="font-family: 'Manrope', sans-serif; font-size: 13px; color: var(--g-txt3);"></span>
+        </div>
+        <div id="retirada-filtros" style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" data-filtro-retirada="todos" style="padding: 8px 14px; border-radius: 999px; font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 12px;">Todos</button>
+          <button type="button" data-filtro-retirada="a_retirar" style="padding: 8px 14px; border-radius: 999px; font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 12px;">A retirar</button>
+          <button type="button" data-filtro-retirada="retirados" style="padding: 8px 14px; border-radius: 999px; font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 12px;">Já retiraram</button>
+        </div>
+      </div>
 
       <div id="tabela-wrap" style="background: var(--g-card); border: 1px solid rgba(var(--g-ink-rgb),0.08); border-radius: 16px; overflow-x: auto; display: none;">
         <div style="min-width: 1080px;">
@@ -175,10 +187,29 @@
       (ok ? 'Lançado no GDA Vendas ✓' : 'Ainda não lançado no GDA Vendas') + '</span>';
   }
 
+  // ----- Retirada: o piloto já buscou a camisa? (só para pedidos pagos ou com entrada paga) -----
+  function podeRetirar(p) { return p.status === 'pago' || p.status === 'entrada_paga'; }
+  function dataCurta(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2);
+  }
+  function retiradaHtml(p) {
+    if (!podeRetirar(p)) return '';
+    var id = escapeHtml(String(p.id));
+    if (p.retirada_em) {
+      return '<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">' +
+        badge('Retirada ✓ ' + dataCurta(p.retirada_em), 'var(--g-on-am)', 'var(--g-am)') +
+        '<button type="button" data-retirada="' + id + '" data-valor="0" data-texto="Desfazer" style="padding: 2px 4px; background: transparent; border: none; font-family: \'Manrope\', sans-serif; font-size: 12px; font-weight: 600; color: var(--g-txt3); text-decoration: underline;">Desfazer</button>' +
+        '</div>';
+    }
+    return '<button type="button" data-retirada="' + id + '" data-valor="1" data-texto="Marcar retirada" style="' + BTN + 'background: transparent; border: 1px solid rgba(var(--g-am-rgb),0.6); color: var(--g-am-txt);">Marcar retirada</button>';
+  }
+
   function situacaoHtml(p) {
     var total = totalPedido(p);
     var metade = total / 2;
-    if (p.status === 'pago') return '<div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start;">' + badge('Pago ✓', 'var(--g-ok)', 'rgba(var(--g-ok-rgb),0.12)') + gdaVendasHtml(p) + '</div>';
+    if (p.status === 'pago') return '<div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start;">' + badge('Pago ✓', 'var(--g-ok)', 'rgba(var(--g-ok-rgb),0.12)') + gdaVendasHtml(p) + retiradaHtml(p) + '</div>';
     if (p.status === 'cancelado') return badge('Cancelado', 'var(--g-txt3)', 'rgba(var(--g-mute-rgb),0.14)');
     if (p.status === 'entrada_paga') {
       var wa2 = waLink(p.whatsapp);
@@ -192,6 +223,7 @@
         '<span style="font-family: \'Manrope\', sans-serif; font-size: 12px; color: var(--g-txt2);">Falta a 2ª parcela: ' + brl(metade) + '</span>' +
         marcarPagoBtn(p, 'Marcar 2ª parcela como paga') +
         cobrar +
+        retiradaHtml(p) +
         '</div>';
     }
     if (aguardandoPix(p)) {
@@ -284,9 +316,43 @@
       }
       statusMsg.style.display = 'none';
       tabelaWrap.style.display = '';
-      document.getElementById('linhas-container').innerHTML = pedidos.map(linhaHtml).join('');
+      todosPedidos = pedidos;
+      desenharPedidos();
     });
   }
+
+  var todosPedidos = [];
+  var filtroRetirada = 'todos';
+  function desenharPedidos() {
+    var pagos = todosPedidos.filter(podeRetirar);
+    var retirados = pagos.filter(function (p) { return !!p.retirada_em; }).length;
+    var barra = document.getElementById('retirada-barra');
+    barra.hidden = !pagos.length;
+    document.getElementById('retirada-resumo').textContent = pagos.length
+      ? (retirados + ' de ' + pagos.length + ' pedido(s) pago(s) já retirado(s) · ' + (pagos.length - retirados) + ' a retirar')
+      : '';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-filtro-retirada]'), function (b) {
+      var ativo = b.getAttribute('data-filtro-retirada') === filtroRetirada;
+      b.style.background = ativo ? 'var(--g-am)' : 'transparent';
+      b.style.color = ativo ? 'var(--g-on-am)' : 'var(--g-txt2)';
+      b.style.border = ativo ? '1px solid transparent' : '1px solid rgba(var(--g-ink-rgb),0.18)';
+    });
+    var lista = todosPedidos.filter(function (p) {
+      if (filtroRetirada === 'a_retirar') return podeRetirar(p) && !p.retirada_em;
+      if (filtroRetirada === 'retirados') return podeRetirar(p) && !!p.retirada_em;
+      return true;
+    });
+    document.getElementById('linhas-container').innerHTML = lista.length
+      ? lista.map(linhaHtml).join('')
+      : '<div style="padding: 22px; font-family: \'Manrope\', sans-serif; font-size: 14px; color: var(--g-txt3);">Nenhum pedido nesta lista.</div>';
+  }
+
+  document.getElementById('retirada-filtros').addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-filtro-retirada]') : null;
+    if (!b) return;
+    filtroRetirada = b.getAttribute('data-filtro-retirada');
+    desenharPedidos();
+  });
 
   function copiarTexto(texto) {
     try {
@@ -312,6 +378,39 @@
   }
 
   document.getElementById('linhas-container').addEventListener('click', function (ev) {
+    var ret = ev.target && ev.target.closest ? ev.target.closest('[data-retirada]') : null;
+    if (ret) {
+      // dois toques: o primeiro pede confirmação (evita marcar sem querer)
+      if (ret.getAttribute('data-confirmar') !== '1') {
+        ret.setAttribute('data-confirmar', '1');
+        ret.textContent = ret.getAttribute('data-valor') === '1' ? 'Toque de novo: já retirou' : 'Toque de novo para desfazer';
+        setTimeout(function () {
+          if (ret.isConnected && ret.getAttribute('data-confirmar') === '1' && !ret.disabled) {
+            ret.removeAttribute('data-confirmar');
+            ret.textContent = ret.getAttribute('data-texto');
+          }
+        }, 4000);
+        return;
+      }
+      ret.disabled = true;
+      ret.textContent = 'Salvando…';
+      var marcar = ret.getAttribute('data-valor') === '1';
+      Promise.resolve(window.gdaSupabase.rpc('marcar_pedido_retirado', { p_pedido_id: ret.getAttribute('data-retirada'), p_retirado: marcar })).then(function (r) {
+        if (r && !r.error && r.data) { carregarPedidos(); return; }
+        if (r && r.error) console.error('[GDA] erro ao marcar retirada:', r.error);
+        ret.disabled = false;
+        ret.removeAttribute('data-confirmar');
+        ret.textContent = (r && r.error && /marcar_pedido_retirado|function/i.test(r.error.message || ''))
+          ? 'Falta rodar o SQL de retirada no Supabase'
+          : 'Não foi possível salvar — tente de novo';
+        setTimeout(function () { if (ret.isConnected) ret.textContent = ret.getAttribute('data-texto'); }, 4000);
+      }, function () {
+        ret.disabled = false;
+        ret.removeAttribute('data-confirmar');
+        ret.textContent = 'Erro — tente de novo';
+      });
+      return;
+    }
     var exc = ev.target && ev.target.closest ? ev.target.closest('[data-excluir]') : null;
     if (exc) {
       // dois toques: o primeiro pede confirmação (evita excluir sem querer)

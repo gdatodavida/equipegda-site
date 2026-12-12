@@ -49,6 +49,29 @@
   .col-tel{white-space:nowrap;}
   .zap{color:var(--ok);font-weight:600;}
   .veic{font-size:12.5px;color:var(--txt2);white-space:nowrap;}
+  .tile.destaque{background:var(--g-am);border-color:var(--g-am);color:var(--g-on-am);}
+  .tile.destaque .l{color:var(--g-on-am);opacity:.85;}
+  .tile.destaque.ativo{box-shadow:0 0 0 3px rgba(var(--g-am-rgb),.35);}
+  .disp{background:var(--card);border:1px solid rgba(var(--g-am-rgb),0.45);border-radius:16px;padding:16px 18px;margin:-6px 0 20px;display:flex;flex-direction:column;gap:12px;}
+  .disp-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-radius:999px;background:var(--g-am);color:var(--g-on-am);font-family:'Oswald',sans-serif;font-weight:700;font-size:16px;}
+  .chip button{border:none;background:rgba(0,0,0,.14);color:inherit;width:22px;height:22px;border-radius:50%;font-size:13px;line-height:1;padding:0;}
+  .chip.livre{padding-right:12px;}
+  .disp-add{display:flex;gap:8px;flex-wrap:wrap;}
+  .disp-add input{flex:1;min-width:200px;}
+  .vtag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;}
+  .vtag-moto{background:rgba(var(--g-am-rgb),.14);color:var(--am);}
+  .vtag-carro{background:rgba(var(--g-ok-rgb),.14);color:var(--ok);}
+  .vtag-ambos{background:rgba(var(--g-ink-rgb),.10);color:var(--txt);}
+  .cat-pills{display:flex;gap:8px;flex-wrap:wrap;}
+  .cat-pill{flex:1;min-width:110px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 10px;border-radius:14px;border:1px solid rgba(var(--g-ink-rgb),0.16);background:var(--campo);color:var(--txt2);font-weight:700;font-size:13px;}
+  .cat-pill .ic{font-size:22px;line-height:1.1;}
+  .cat-pill.ativo{background:var(--g-am);border-color:var(--g-am);color:var(--g-on-am);}
+  .cat-pill:disabled{cursor:default;opacity:.75;}
+  .cab-cat{margin-top:4px;}
+  .zap-acoes{display:flex;gap:8px;flex-wrap:wrap;}
+  .btn-zap{background:#25D366;color:#0b2914;}
   .tile-sep{grid-column:1/-1;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);margin:4px 0 -4px;}
   /* login */
   .login{max-width:400px;margin:80px auto;background:var(--card);border:1px solid var(--linha);border-radius:20px;padding:32px 28px;display:flex;flex-direction:column;gap:16px;}
@@ -120,6 +143,7 @@
 <main id="tela-lista" hidden>
   <div class="pedidos" id="pedidos" hidden></div>
   <div class="resumo" id="resumo"></div>
+  <div class="disp" id="disp" hidden></div>
 
   <div class="barra">
     <input id="busca" type="search" placeholder="Buscar por número, nome, apelido ou telefone…" autocomplete="off">
@@ -158,9 +182,23 @@
 <div class="fundo" id="fundo">
   <form class="gaveta" id="form-edicao" role="dialog" aria-modal="true" aria-labelledby="ed-titulo">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-      <h2 id="ed-titulo">Piloto</h2>
-      <button class="btn btn-sec btn-peq" type="button" id="btn-fechar">Fechar</button>
+      <div>
+        <h2 id="ed-titulo">Piloto</h2>
+        <div class="cab-cat" id="ed-cat"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <a class="btn btn-zap btn-peq" id="btn-zap-topo" target="_blank" rel="noopener" hidden>💬 WhatsApp</a>
+        <button class="btn btn-sec btn-peq" type="button" id="btn-fechar">Fechar</button>
+      </div>
     </div>
+
+    <div class="secao">Categoria</div>
+    <div class="cat-pills" id="cat-pills">
+      <button type="button" class="cat-pill" data-cat="moto"><span class="ic">🏍</span>Moto</button>
+      <button type="button" class="cat-pill" data-cat="carro"><span class="ic">🚗</span>Carro</button>
+      <button type="button" class="cat-pill" data-cat="ambos"><span class="ic">🏍🚗</span>Moto e carro</button>
+    </div>
+    <span class="sub" id="cat-nota" hidden></span>
 
     <div class="secao">Identificação</div>
     <div class="grade">
@@ -181,6 +219,10 @@
       <label>Apelido<input id="f-apelido" type="text"></label>
       <label>WhatsApp<input id="f-telefone" type="tel" inputmode="numeric" placeholder="73991234567"></label>
       <label>WhatsApp 2<input id="f-telefone_2" type="tel" inputmode="numeric" placeholder="opcional"></label>
+      <div class="zap-acoes inteira">
+        <a class="btn btn-zap btn-peq" id="btn-zap-1" target="_blank" rel="noopener" hidden>💬 Abrir WhatsApp</a>
+        <a class="btn btn-sec btn-peq" id="btn-zap-2" target="_blank" rel="noopener" hidden>💬 Abrir WhatsApp 2</a>
+      </div>
     </div>
 
     <div class="secao">Adesivo</div>
@@ -205,7 +247,7 @@
       <label>Emergência 2 — nome<input id="f-contato_emergencia_2_nome" type="text"></label>
       <label>Parentesco<input id="f-contato_emergencia_2_parentesco" type="text"></label>
       <label class="inteira">Emergência 2 — WhatsApp<input id="f-contato_emergencia_2_whatsapp" type="tel" inputmode="numeric" placeholder="73999999999"></label>
-      <label id="lbl-veiculo" hidden>Veículo
+      <label id="lbl-veiculo" hidden style="display:none">Veículo
         <select id="f-veiculo_tipo"><option value="">Não informado</option><option value="moto">Moto</option><option value="carro">Carro</option><option value="ambos">Moto e carro</option></select>
       </label>
       <label>Moto
@@ -248,6 +290,11 @@
   var SIT = { credenciado: 'Credenciado', pendente: 'Pendente', sem_numero: 'Sem número', livre: 'Livre', reservado: 'Reservado', bloqueado: 'Bloqueado', indisponivel: 'Indisponível' };
   var POR_PAGINA = 80;
   var VEIC = { moto: 'Moto', carro: 'Carro', ambos: 'Moto e carro' };
+  var VEIC_IC = { moto: '🏍', carro: '🚗', ambos: '🏍🚗' };
+  function vtag(v) { return v ? '<span class="vtag vtag-' + v + '">' + VEIC_IC[v] + ' ' + VEIC[v] + '</span>' : ''; }
+  // Números disponíveis por categoria (adesivos em mãos) — tabela numeros_disponiveis
+  var disp = [], dispOk = null, dispAberto = '';
+  var DISP = { moto: '🏍 Disponíveis — moto', carro: '🚗 Disponíveis — carro', ambos: '🏍🚗 Disponíveis — moto e carro' };
   var temColunaVeiculo = false;          // pilotos.veiculo_tipo existe no Supabase?
   var veicPorCadastro = {}, veicPorNumero = {}; // veículo informado no cadastro do site
 
@@ -321,6 +368,63 @@
       if (!todos.length) { mostrar('tela-negado'); return; } // sem permissão, o Supabase devolve lista vazia
       desenhar();
       carregarPedidos();
+      carregarDisp();
+    });
+  }
+
+  // ---------- números disponíveis por categoria ----------
+  function carregarDisp() {
+    Promise.resolve(sb.from('numeros_disponiveis').select('id,num,categoria').order('num', { ascending: true })).then(function (r) {
+      dispOk = !!(r && !r.error);
+      disp = (dispOk && r.data) || [];
+      desenharResumo(); desenharDisp();
+    }, function () { dispOk = false; desenharResumo(); desenharDisp(); });
+  }
+  function livresNums() { return todos.filter(function (p) { return p.situacao === 'livre' && p.num != null; }).map(function (p) { return p.num; }); }
+  function desenharDisp() {
+    var box = $('disp');
+    if (!dispAberto) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    var topo = '<div class="disp-topo"><span class="secao" style="margin:0">' + DISP[dispAberto] + '</span><button class="btn btn-sec btn-peq" type="button" data-disp-fechar>Fechar</button></div>';
+    if (dispOk === false) {
+      box.innerHTML = topo + '<span class="aviso">A lista ainda não existe no banco. Rode o arquivo supabase-retirada-e-numeros.sql no Supabase e atualize a página.</span>';
+      return;
+    }
+    var lista = disp.filter(function (d) { return d.categoria === dispAberto; });
+    box.innerHTML = topo +
+      (lista.length
+        ? '<div class="chips">' + lista.map(function (d) { return '<span class="chip">' + d.num + '<button type="button" title="Tirar da lista" data-disp-del="' + d.id + '">✕</button></span>'; }).join('') + '</div>'
+        : '<span class="sub">Nenhum número nesta lista ainda.</span>') +
+      '<div class="disp-add"><input id="disp-novo" type="text" inputmode="numeric" placeholder="Adicionar números (ex.: 120, 245, 380)"><button class="btn btn-peq" type="button" data-disp-add>Adicionar</button></div>' +
+      '<span class="msg-erro" id="disp-erro" hidden></span>';
+  }
+  function erroDisp(msg) { var e = $('disp-erro'); if (e) { e.textContent = msg; e.hidden = !msg; } }
+  $('disp').addEventListener('click', function (e) {
+    if (e.target.closest('[data-disp-fechar]')) { dispAberto = ''; desenharResumo(); desenharDisp(); return; }
+    var del = e.target.closest('[data-disp-del]');
+    if (del) {
+      if (del.getAttribute('data-confirmar') !== '1') { del.setAttribute('data-confirmar', '1'); del.textContent = '?'; setTimeout(function () { if (del.isConnected) { del.removeAttribute('data-confirmar'); del.textContent = '✕'; } }, 3000); return; }
+      var id = Number(del.getAttribute('data-disp-del'));
+      Promise.resolve(sb.from('numeros_disponiveis').delete().eq('id', id)).then(function (r) {
+        if (r && r.error) return erroDisp('Não foi possível tirar: ' + r.error.message);
+        disp = disp.filter(function (d) { return d.id !== id; }); desenharResumo(); desenharDisp();
+      });
+      return;
+    }
+    if (e.target.closest('[data-disp-add]')) adicionarDisp();
+  });
+  $('disp').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'disp-novo') { e.preventDefault(); adicionarDisp(); } });
+  function adicionarDisp() {
+    var campo = $('disp-novo'); if (!campo) return;
+    var nums = (campo.value.match(/\d+/g) || []).map(function (n) { return parseInt(n, 10); });
+    nums = nums.filter(function (n, i) { return nums.indexOf(n) === i && !disp.some(function (d) { return d.num === n && d.categoria === dispAberto; }); });
+    if (!nums.length) return erroDisp('Digite um ou mais números que ainda não estão nesta lista.');
+    var cat = dispAberto;
+    Promise.resolve(sb.from('numeros_disponiveis').insert(nums.map(function (n) { return { num: n, categoria: cat }; })).select('id,num,categoria')).then(function (r) {
+      if (r && r.error) return erroDisp('Não foi possível adicionar: ' + r.error.message);
+      disp = disp.concat(r.data || []).sort(function (a, b) { return a.num - b.num; });
+      desenharResumo(); desenharDisp();
+      var c = $('disp-novo'); if (c) c.focus();
     });
   }
 
@@ -342,10 +446,18 @@
     var c = contar(), f = $('filtro').value;
     var tiles = [['credenciado', 'Credenciados'], ['incompleto', 'Sem cadastro completo'], ['adesivo_nao_entregue', 'Adesivo a entregar'], ['sem_numero', 'Sem número'], ['livre', 'Números livres']];
     var tilesVeic = [['v_moto', '🏍 Só moto'], ['v_carro', '🚗 Só carro'], ['v_ambos', 'Moto e carro'], ['v_sem', 'Veículo não informado']];
-    function tile(t) { return '<button type="button" class="tile' + (f === t[0] ? ' ativo' : '') + '" data-f="' + t[0] + '"><div class="n">' + c[t[0]] + '</div><div class="l">' + t[1] + '</div></button>'; }
-    $('resumo').innerHTML = tiles.map(tile).join('') + '<div class="tile-sep">Veículo</div>' + tilesVeic.map(tile).join('');
+    function tile(t) { return '<button type="button" class="tile' + (t[0] === 'livre' ? ' destaque' : '') + (f === t[0] ? ' ativo' : '') + '" data-f="' + t[0] + '"><div class="n">' + c[t[0]] + '</div><div class="l">' + t[1] + '</div></button>'; }
+    function tileDisp(cat) {
+      var n = dispOk === false ? '—' : dispOk === null ? '…' : disp.filter(function (d) { return d.categoria === cat; }).length;
+      return '<button type="button" class="tile destaque' + (dispAberto === cat ? ' ativo' : '') + '" data-disp="' + cat + '"><div class="n">' + n + '</div><div class="l">' + DISP[cat] + '</div></button>';
+    }
+    $('resumo').innerHTML = tiles.map(tile).join('') +
+      '<div class="tile-sep">Números disponíveis por categoria</div>' + ['moto', 'carro', 'ambos'].map(tileDisp).join('') +
+      '<div class="tile-sep">Veículo</div>' + tilesVeic.map(tile).join('');
   }
   $('resumo').addEventListener('click', function (e) {
+    var bd = e.target.closest('[data-disp]');
+    if (bd) { dispAberto = dispAberto === bd.dataset.disp ? '' : bd.dataset.disp; desenharResumo(); desenharDisp(); return; }
     var b = e.target.closest('.tile'); if (!b) return;
     $('filtro').value = $('filtro').value === b.dataset.f ? 'todos' : b.dataset.f;
     mostrando = POR_PAGINA; desenhar();
@@ -390,11 +502,11 @@
       if (temConferir(p)) avisos.push('⚠ conferir');
       if (incompleto(p)) avisos.push('sem cadastro');
       var ades = p.situacao !== 'credenciado' ? '' : (p.adesivo_entregue ? 'Entregue' : p.adesivo_pago ? 'Pago · a entregar' : '—');
-      return '<tr data-id="' + p.id + '">' +
+      return '<tr data-id="' + p.id + '"' + (p.situacao === 'livre' ? ' style="background:rgba(var(--g-am-rgb),.10)"' : '') + '>' +
         '<td class="num">' + (p.num != null ? p.num : '—') + '</td>' +
         '<td><div>' + esc(nome) + '</div>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + (avisos.length ? '<div class="aviso">' + avisos.join(' · ') + '</div>' : '') + '</td>' +
         '<td><span class="tag t-' + p.situacao + '">' + (SIT[p.situacao] || p.situacao) + '</span></td>' +
-        '<td class="col-veic veic">' + (ehPessoa(p) && veiculoDe(p) ? VEIC[veiculoDe(p)] : '<span class="sub">—</span>') + '</td>' +
+        '<td class="col-veic veic">' + (ehPessoa(p) && veiculoDe(p) ? vtag(veiculoDe(p)) : '<span class="sub">—</span>') + '</td>' +
         '<td class="col-tel">' + (p.telefone ? '<a class="zap" href="' + zapLink(p.telefone) + '" target="_blank" rel="noopener" data-link="1">' + esc(fmtTel(p.telefone)) + '</a>' : '<span class="sub">—</span>') + '</td>' +
         '<td class="col-sang">' + esc(p.tipo_sanguineo || '—') + '</td>' +
         '<td class="col-ades sub">' + ades + '</td></tr>';
@@ -439,6 +551,8 @@
       }
     });
     $('f-veiculo_tipo').value = p ? veiculoDe(p) : '';
+    desenharCategoria();
+    atualizarZap();
     $('ed-meta').textContent = meta.join(' · ');
     $('ed-erro').hidden = true; $('ed-ok').hidden = true;
     mostrarAcesso(p);
@@ -582,6 +696,36 @@
     }
   });
 
+  // ---------- ficha: categoria (moto / carro / ambos) ----------
+  function desenharCategoria() {
+    var v = $('f-veiculo_tipo').value;
+    Array.prototype.forEach.call(document.querySelectorAll('.cat-pill'), function (b) {
+      b.classList.toggle('ativo', b.dataset.cat === v);
+      b.disabled = !temColunaVeiculo;
+    });
+    $('ed-cat').innerHTML = v ? vtag(v) : '<span class="sub">Categoria não informada</span>';
+    var nota = $('cat-nota');
+    nota.hidden = temColunaVeiculo;
+    nota.textContent = temColunaVeiculo ? '' : 'Categoria vinda do cadastro do site (só leitura).';
+  }
+  $('cat-pills').addEventListener('click', function (e) {
+    var b = e.target.closest('.cat-pill'); if (!b || b.disabled) return;
+    var sel = $('f-veiculo_tipo');
+    sel.value = sel.value === b.dataset.cat ? '' : b.dataset.cat; // tocar de novo desmarca
+    desenharCategoria();
+  });
+
+  // ---------- ficha: botões de WhatsApp ----------
+  function atualizarZap() {
+    var t1 = $('f-telefone').value, t2 = $('f-telefone_2').value;
+    var l1 = soDigitos(t1).length >= 10 ? zapLink(t1) : '', l2 = soDigitos(t2).length >= 10 ? zapLink(t2) : '';
+    [['btn-zap-1', l1], ['btn-zap-topo', l1], ['btn-zap-2', l2]].forEach(function (x) {
+      var a = $(x[0]); a.hidden = !x[1]; if (x[1]) a.href = x[1]; else a.removeAttribute('href');
+    });
+  }
+  $('f-telefone').addEventListener('input', atualizarZap);
+  $('f-telefone_2').addEventListener('input', atualizarZap);
+
   function fechar() { $('fundo').classList.remove('aberto'); atual = null; }
   $('btn-fechar').addEventListener('click', fechar);
   $('fundo').addEventListener('click', function (e) { if (e.target === $('fundo')) fechar(); });
@@ -629,6 +773,8 @@
       atual = r.data;
       $('ed-titulo').textContent = r.data.num != null ? 'Piloto Nº ' + r.data.num : 'Cadastro sem número';
       $('ed-ok').textContent = 'Salvo!'; $('ed-ok').hidden = false; $('ed-erro').hidden = true;
+      if (r.data.veiculo_tipo !== undefined) $('f-veiculo_tipo').value = r.data.veiculo_tipo || '';
+      desenharCategoria();
       desenhar();
     });
   });
