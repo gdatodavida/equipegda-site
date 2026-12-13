@@ -292,6 +292,24 @@
   .upload-status{ font-size:12px; color:var(--ink-soft); margin-top:4px; }
   .upload-status.bad{ color:var(--bad); }
   .upload-status.good{ color:var(--good); }
+  /* Despesas */
+  nav.tabs{ overflow-x:auto; max-width:100%; }
+  .kpi.alert .label, .kpi.alert .value{ color:var(--bad); }
+  .kpi.paid .value{ color:var(--good); }
+  .grid-2.even{ grid-template-columns:1fr 1fr; margin-bottom:16px; }
+  .grp-row{ padding:9px 16px; }
+  .grp-top{ display:flex; justify-content:space-between; gap:10px; font-size:13px; margin-bottom:5px; flex-wrap:wrap; }
+  .grp-top b{ font-family:"Oswald"; font-variant-numeric:tabular-nums; }
+  .grp-track{ height:7px; border-radius:99px; background:var(--surface-alt); overflow:hidden; }
+  .grp-fill{ height:100%; border-radius:99px; }
+  .progress{ height:16px; border-radius:99px; background:var(--surface-alt); overflow:hidden; }
+  .progress>span{ display:block; height:100%; background:var(--good); color:var(--bg); font-size:11px; font-weight:700; text-align:center; line-height:16px; }
+  .status-pill.open{ background:var(--surface-alt); color:var(--ink-soft); }
+  .pill-group{ font-size:11px; font-weight:600; padding:3px 8px; border-radius:99px; white-space:nowrap; }
+  .chk{ display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:600; color:var(--ink); cursor:pointer; }
+  .chk input{ width:18px; height:18px; accent-color:var(--accent); }
+  .desp-sub{ font-size:11.5px; color:var(--ink-faint); }
+  @media (max-width:860px){ .grid-2.even{ grid-template-columns:1fr; } }
   [hidden]{ display:none !important; }
 </style>
 <link rel="stylesheet" href="/css/gda-admin.css">
@@ -337,6 +355,7 @@
       <button data-tab="brindes">Brindes</button>
       <button data-tab="receber">A receber<span class="tab-badge" id="tabBadgeReceber" hidden></span></button>
       <button data-tab="clientes">Clientes</button>
+      <button data-tab="despesas">Despesas<span class="tab-badge" id="tabBadgeDespesas" hidden></span></button>
       <button data-tab="margem">Margem de lucro</button>
     </nav>
     <button class="cta-vender" id="ctaVender">+ Registrar venda</button>
@@ -346,9 +365,9 @@
   <section id="tab-painel">
     <div class="kpis">
       <div class="kpi accent">
-        <div class="label">Caixa (recebido)</div>
+        <div class="label">Saldo em caixa</div>
         <div class="value num" id="kpiCaixa">R$ 0,00</div>
-        <div class="sub" id="kpiCaixaSub">de todas as vendas</div>
+        <div class="sub" id="kpiCaixaSub">recebido − despesas pagas</div>
       </div>
       <div class="kpi">
         <div class="label">Itens vendidos</div>
@@ -602,6 +621,73 @@
     </div>
   </section>
 
+  <!-- DESPESAS -->
+  <section id="tab-despesas" hidden>
+    <div class="tabrow" style="margin-bottom:14px;">
+      <h2 style="font-size:18px;">Despesas e saídas de caixa</h2>
+      <div class="row-flex">
+        <button class="btn btn-ghost btn-sm" id="btnCsvDesp" type="button">⬇ Exportar (planilha)</button>
+        <button class="btn btn-primary" id="btnNovaDespesa" type="button">+ Nova despesa</button>
+      </div>
+    </div>
+
+    <div class="card" id="cardDespesa" hidden style="padding:18px; margin-bottom:16px;">
+      <h2 style="font-size:15px; margin-bottom:12px;" id="dFormTitle">Nova despesa</h2>
+      <form id="formDespesa">
+        <div class="form-grid">
+          <div class="field span2"><label for="dDesc">Descrição</label><input type="text" id="dDesc" placeholder="Ex.: lote de camisas, estampa, gasolina do evento, taxa do Mercado Pago…" required></div>
+          <div class="field"><label for="dValor">Valor (R$)</label><input type="text" inputmode="decimal" id="dValor" placeholder="0,00" required></div>
+          <div class="field"><label for="dGrupo">Grupo</label><select id="dGrupo"></select><span class="hint" id="dGrupoHint"></span></div>
+          <div class="field"><label for="dCat">Categoria</label><input type="text" id="dCat" list="dCatList" placeholder="Escolha ou digite uma nova" autocomplete="off"><datalist id="dCatList"></datalist></div>
+          <div class="field"><label for="dForn">Fornecedor / pago a</label><input type="text" id="dForn" list="dFornList" placeholder="Ex.: malharia, gráfica, posto" autocomplete="off"><datalist id="dFornList"></datalist></div>
+          <div class="field"><label for="dVenc">Vencimento</label><input type="date" id="dVenc" required></div>
+          <div class="field"><label for="dResp">Lançado por</label><input type="text" id="dResp" placeholder="Seu nome"></div>
+          <div class="field span2"><label class="chk"><input type="checkbox" id="dPago" checked> Já foi pago (o dinheiro saiu do caixa)</label></div>
+          <div class="field" data-paid><label for="dDataPag">Data do pagamento</label><input type="date" id="dDataPag"></div>
+          <div class="field" data-paid><label for="dForma">Forma de pagamento</label><select id="dForma"><option value="pix">Pix</option><option value="dinheiro">Dinheiro</option><option value="debito">Cartão de débito</option><option value="credito">Cartão de crédito</option><option value="boleto">Boleto</option><option value="transferencia">Transferência</option></select></div>
+          <div class="field span2"><label for="dObs">Observação (opcional)</label><input type="text" id="dObs" placeholder="Ex.: nota fiscal nº, parcela 1 de 3…"></div>
+        </div>
+        <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-ghost" id="btnCancelDespesa">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvarDespesa">Salvar despesa</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi alert"><div class="label">Vencidas</div><div class="value num" id="kVenc">R$ 0,00</div><div class="sub" id="kVencSub"></div></div>
+      <div class="kpi"><div class="label">Vence hoje</div><div class="value num" id="kHoje">R$ 0,00</div><div class="sub" id="kHojeSub"></div></div>
+      <div class="kpi"><div class="label">Próximos 7 dias</div><div class="value num" id="kSete">R$ 0,00</div><div class="sub" id="kSeteSub"></div></div>
+      <div class="kpi paid"><div class="label">Pago no mês</div><div class="value num" id="kPago">R$ 0,00</div><div class="sub" id="kPagoSub"></div></div>
+    </div>
+
+    <div class="grid-2 even">
+      <div class="panel"><div class="panel-head"><h2>Saiu este mês, por grupo</h2></div><div class="panel-body" id="grpBars"></div></div>
+      <div class="panel"><div class="panel-head"><h2>Previsto x pago no mês</h2></div><div class="panel-body pad" id="prevPago"></div></div>
+    </div>
+
+    <div class="panel">
+      <div class="toolbar">
+        <select id="fdSit"><option value="">Todas situações</option><option value="aberto">Em aberto</option><option value="vencida">Vencidas</option><option value="pago">Pagas</option></select>
+        <input type="date" id="fdDe" title="Vencimento de">
+        <input type="date" id="fdAte" title="Vencimento até">
+        <select id="fdGrupo"></select>
+        <select id="fdCat"><option value="">Todas categorias</option></select>
+        <select id="fdForn"><option value="">Todos fornecedores</option></select>
+        <input type="text" id="fdBusca" class="grow" placeholder="Buscar na descrição…">
+        <button class="btn btn-ghost btn-sm" id="btnLimparDesp" type="button">Limpar filtros</button>
+      </div>
+      <div class="table-wrap">
+        <table id="tblDespesas">
+          <thead><tr><th>Vencimento</th><th>Descrição</th><th>Grupo</th><th>Categoria</th><th>Fornecedor</th><th class="num-cell">Valor</th><th>Situação</th><th>Ações</th></tr></thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+      <div class="empty" id="emptyDespesas" hidden></div>
+    </div>
+  </section>
+
   <!-- MARGEM DE LUCRO -->
   <section id="tab-margem" hidden>
     <div class="panel" style="margin-bottom:14px;">
@@ -630,6 +716,20 @@
       <div class="kpi"><div class="label">Custo dos brindes</div><div class="value num" id="mBrindes">R$ 0,00</div><div class="sub" id="mBrindesSub">0 item(ns)</div></div>
     </div>
     <div class="substats" id="mAvisos"></div>
+
+    <div class="section-title">Depois das despesas</div>
+    <div class="kpis">
+      <div class="kpi"><div class="label">Despesas da operação</div><div class="value num" id="mDesp">R$ 0,00</div><div class="sub" id="mDespSub">lançadas na aba Despesas</div></div>
+      <div class="kpi lucro" id="mRealBox"><div class="label">Lucro real</div><div class="value num" id="mLucroReal">R$ 0,00</div><div class="sub" id="mLucroRealSub">lucro − despesas da operação</div></div>
+      <div class="kpi"><div class="label">Ponto de equilíbrio</div><div class="value num" id="mPE">—</div><div class="sub" id="mPESub"></div></div>
+      <div class="kpi"><div class="label">Saídas de caixa</div><div class="value num" id="mSaidas">R$ 0,00</div><div class="sub" id="mSaidasSub">tudo que foi pago no período</div></div>
+    </div>
+    <div class="panel" style="margin-bottom:16px;">
+      <div class="panel-head"><h2>Despesas da operação por categoria</h2><span class="hint">pelo vencimento, no período</span></div>
+      <div class="hb" id="mGrafDesp"></div>
+      <div class="empty" id="mGrafDespVazio" hidden><b>Nenhuma despesa da operação no período</b>Lance na aba Despesas (grupo “Despesas operacionais”).</div>
+      <div class="desp-sub" id="mDespNota" style="padding:0 16px 14px;"></div>
+    </div>
 
     <div class="grid-2" style="margin-bottom:16px;">
       <div class="panel">
@@ -683,7 +783,7 @@
   // ============================================================
   var API_URL = 'https://script.google.com/macros/s/AKfycbwD_VuIrQK9WusXinCg03e732PUX9jaPRNkOKcCRN181tMh6M8l_La2qq-GPw39t0Hr/exec';
 
-  var state = { products: [], sales: [], movements: [], customers: [], customersError: '' };
+  var state = { products: [], sales: [], movements: [], customers: [], customersError: '', expenses: [] };
   var apiOk = false;
 
   var currency = new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL' });
@@ -1019,7 +1119,7 @@
   }
 
   /* ---------- tabs ---------- */
-  var TABS = ['painel','vender','estoque','vendas','brindes','receber','clientes','margem'];
+  var TABS = ['painel','vender','estoque','vendas','brindes','receber','clientes','despesas','margem'];
   function setTab(name){
     TABS.forEach(function(t){
       document.getElementById('tab-'+t).hidden = (t!==name);
@@ -1038,8 +1138,9 @@
   /* ---------- render: PAINEL ---------- */
   function renderPainel(){
     var a = allStats();
-    document.getElementById('kpiCaixa').textContent = fmtMoney(a.totals.caixa);
-    document.getElementById('kpiCaixaSub').textContent = fmtInt(state.sales.filter(isPaidSale).length) + ' venda(s) paga(s)';
+    var saidas = saidasPagas('', '');
+    document.getElementById('kpiCaixa').textContent = fmtMoney(a.totals.caixa - saidas);
+    document.getElementById('kpiCaixaSub').textContent = 'Recebido ' + fmtMoney(a.totals.caixa) + ' − despesas pagas ' + fmtMoney(saidas);
     document.getElementById('kpiVendidos').textContent = fmtInt(a.totals.vendidos);
     document.getElementById('kpiEstoque').textContent = fmtInt(a.totals.disponiveis);
     document.getElementById('kpiValorEstoque').textContent = fmtMoney(a.totals.valorEstoque);
@@ -1993,7 +2094,34 @@
       var x = r.porMes[k], mg = x.faturamento>0 ? x.lucro/x.faturamento : 0;
       return { rotulo:rotuloMes(k), valor:x.lucro, sub:fmtPct(mg), dica:rotuloMes(k)+': lucro '+fmtMoney(x.lucro)+' · faturamento '+fmtMoney(x.faturamento) };
     }));
-    renderMargem.ultimo = { r:r, prods:prods };
+    // ----- depois das despesas -----
+    var de = document.getElementById('mDe').value, ate = document.getElementById('mAte').value;
+    var dp = despesasNoPeriodo(de, ate);
+    var lucroReal = r.lucro - dp.ops;
+    document.getElementById('mDesp').textContent = fmtMoney(dp.ops);
+    document.getElementById('mDespSub').textContent = fmtInt(dp.opsN)+' lançamento(s) no período';
+    document.getElementById('mLucroReal').textContent = fmtMoney(lucroReal);
+    document.getElementById('mRealBox').classList.toggle('neg', lucroReal<0);
+    document.getElementById('mLucroRealSub').textContent = r.fatComCusto>0 ? fmtPct(lucroReal/r.fatComCusto)+' do faturamento · lucro − despesas' : 'lucro − despesas da operação';
+    if(dp.ops>0 && r.margem>0){
+      var pe = dp.ops / r.margem;
+      document.getElementById('mPE').textContent = fmtMoney(pe);
+      document.getElementById('mPESub').textContent = r.fatComCusto>=pe
+        ? 'vendas p/ pagar as despesas — já passou em '+fmtMoney(r.fatComCusto-pe)
+        : 'vendas p/ pagar as despesas — faltam '+fmtMoney(pe-r.fatComCusto);
+    } else {
+      document.getElementById('mPE').textContent = '—';
+      document.getElementById('mPESub').textContent = dp.ops>0 ? 'precisa de vendas com custo cadastrado' : 'sem despesas da operação no período';
+    }
+    document.getElementById('mSaidas').textContent = fmtMoney(dp.saidas);
+    var cats = Object.keys(dp.porCat).sort(function(a,b){ return dp.porCat[b]-dp.porCat[a]; });
+    document.getElementById('mGrafDespVazio').hidden = cats.length>0;
+    document.getElementById('mGrafDesp').innerHTML = barrasHtml(cats.map(function(c){
+      return { rotulo:c, valor:dp.porCat[c], sub: dp.ops>0 ? fmtPct(dp.porCat[c]/dp.ops) : '', dica:c+': '+fmtMoney(dp.porCat[c]) };
+    }));
+    document.getElementById('mDespNota').innerHTML = 'Não entram no lucro real (só informação): compras p/ revenda <b>'+fmtMoney(dp.compras)+'</b> (o custo entra quando a peça é vendida) · investimentos <b>'+fmtMoney(dp.invest)+'</b> · retiradas e repasses <b>'+fmtMoney(dp.retiradas)+'</b>.';
+
+    renderMargem.ultimo = { r:r, prods:prods, dp:dp, lucroReal:lucroReal };
   }
 
   document.getElementById('mPeriodo').addEventListener('change', function(){
@@ -2029,6 +2157,14 @@
     linhas.push(['Custo dos brindes', n(u.r.brindesCusto)]);
     linhas.push(['Lucro', n(u.r.lucro)]);
     linhas.push(['Margem %', (u.r.margem*100).toFixed(1).replace('.', ',')]);
+    linhas.push([]);
+    linhas.push(['Despesas da operação', n(u.dp.ops)]);
+    Object.keys(u.dp.porCat).forEach(function(c){ linhas.push([q('  '+c), n(u.dp.porCat[c])]); });
+    linhas.push(['Lucro real', n(u.lucroReal)]);
+    linhas.push(['Compras p/ revenda (fora do lucro)', n(u.dp.compras)]);
+    linhas.push(['Investimentos (fora do lucro)', n(u.dp.invest)]);
+    linhas.push(['Retiradas e repasses (fora do lucro)', n(u.dp.retiradas)]);
+    linhas.push(['Saídas de caixa pagas no período', n(u.dp.saidas)]);
     if(u.r.semCustoProdutos.length) linhas.push([q('Sem custo cadastrado (fora do lucro): '+u.r.semCustoProdutos.join(', '))]);
     var csv = '﻿' + linhas.map(function(l){ return l.join(';'); }).join('\r\n');
     var blob = new Blob([csv], { type:'text/csv;charset=utf-8' });
@@ -2039,6 +2175,274 @@
     setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   });
 
+  /* ---------- DESPESAS (contas a pagar e saídas de caixa) ---------- */
+  // Ficam na aba "Expenses" da planilha (criada pelo Despesas.gs no Apps Script).
+  // Grupos: só "operacional" entra no lucro real. Compras p/ revenda já entram no
+  // lucro pelo custo do produto quando ele é vendido; investimentos e retiradas
+  // são saídas de caixa, mas não gasto da operação.
+  function $(id){ return document.getElementById(id); }
+  var GROUPS = {
+    compra:{ name:'Compras p/ revenda', color:'var(--g-teal)',
+      hint:'Vira estoque — o custo entra no lucro quando a peça é vendida (custo do produto).',
+      cats:['Camisas','Balaclavas','Adesivos','Copos e acessórios','Outros produtos p/ revenda'] },
+    operacional:{ name:'Despesas operacionais', color:'var(--warn)',
+      hint:'Entra no lucro real (aba Margem de lucro).',
+      cats:['Estampa e personalização','Embalagens e sacolas','Frete e envio','Combustível e deslocamento','Taxas (Mercado Pago, banco)','Divulgação e impressos','Alimentação em evento','Site e sistemas','Outras despesas'] },
+    investimento:{ name:'Investimentos', color:'var(--good)',
+      hint:'Bens duráveis (tenda, máquina, banner fixo) — não entra no lucro.',
+      cats:['Equipamentos','Tenda / estrutura de evento','Outros investimentos'] },
+    retirada:{ name:'Retiradas e repasses', color:'var(--accent-txt)',
+      hint:'Dinheiro que saiu do caixa para a equipe ou uma ação — não é gasto da operação.',
+      cats:['Repasse à equipe','Sangria / retirada do caixa','Doação / ação social'] }
+  };
+  var GROUP_KEYS = ['compra','operacional','investimento','retirada'];
+  var METODOS_DESP = { pix:'Pix', dinheiro:'Dinheiro', debito:'Cartão de débito', credito:'Cartão de crédito', boleto:'Boleto', transferencia:'Transferência' };
+  function grpKey(k){ return GROUPS[k] ? k : 'operacional'; }
+  function grp(k){ return GROUPS[grpKey(k)]; }
+  function monthKey(iso){ return String(iso||'').slice(0,7); }
+  function addDaysISO(iso, n){ var p=iso.split('-'); return isoLocal(new Date(+p[0], +p[1]-1, +p[2]+n)); }
+  // A planilha pode devolver data como texto AAAA-MM-DD ou como data/hora ISO em UTC.
+  function dayOf(v){
+    if(v==null || v==='') return '';
+    var s=String(v);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    if(s.indexOf('T')>-1){ var d=new Date(s); if(!isNaN(d)) return isoLocal(d); }
+    return s.slice(0,10);
+  }
+  function expAmount(x){ var v = typeof x.amount==='number' ? x.amount : parseDecimal(x.amount); return isNaN(v) ? 0 : v; }
+  function expPaid(x){ return x.paid===true || String(x.paid).toLowerCase()==='true'; }
+  function expDue(x){ return dayOf(x.due_date); }
+  function expPaidDay(x){ return dayOf(x.paid_date) || expDue(x); }
+  function expStatus(x){ if(expPaid(x)) return 'pago'; var t=todayISO(), d=expDue(x); if(d<t) return 'vencida'; if(d===t) return 'hoje'; return 'aberto'; }
+  function saidasPagas(de, ate){
+    return state.expenses.reduce(function(a,x){
+      if(!expPaid(x)) return a; var d=expPaidDay(x);
+      return ((!de || d>=de) && (!ate || d<=ate)) ? a+expAmount(x) : a;
+    }, 0);
+  }
+  var editingExpenseId = null;
+
+  $('dGrupo').innerHTML = GROUP_KEYS.map(function(k){ return '<option value="'+k+'">'+GROUPS[k].name+'</option>'; }).join('');
+  $('fdGrupo').innerHTML = '<option value="">Todos grupos</option>' + $('dGrupo').innerHTML;
+
+  function usedValues(field, group){
+    var set={};
+    state.expenses.forEach(function(x){ var v=String(x[field]||'').trim(); if(v && (!group || grpKey(x.group)===group)) set[v]=true; });
+    return Object.keys(set).sort(function(a,b){ return a.localeCompare(b,'pt-BR'); });
+  }
+  function optList(arr){ return arr.map(function(c){ return '<option value="'+escapeHtml(c)+'">'; }).join(''); }
+  function syncCatList(){
+    var g=$('dGrupo').value, cats=grp(g).cats.slice();
+    usedValues('category', g).forEach(function(c){ if(cats.indexOf(c)<0) cats.push(c); });
+    $('dCatList').innerHTML = optList(cats);
+    $('dGrupoHint').textContent = grp(g).hint;
+  }
+  function syncPaidFields(){
+    var on=$('dPago').checked;
+    Array.prototype.forEach.call(document.querySelectorAll('#formDespesa [data-paid]'), function(el){ el.hidden=!on; });
+    if(on && !$('dDataPag').value) $('dDataPag').value=todayISO();
+  }
+  function openDespesaForm(x, markPaid){
+    editingExpenseId = x ? x.id : null;
+    $('cardDespesa').hidden=false;
+    $('dFormTitle').textContent = x ? (markPaid ? 'Registrar pagamento' : 'Editar despesa') : 'Nova despesa';
+    $('dDesc').value = x ? (x.description||'') : '';
+    $('dValor').value = x ? toDecimalStr(expAmount(x)) : '';
+    $('dGrupo').value = x ? grpKey(x.group) : 'operacional';
+    $('dCat').value = x ? (x.category||'') : '';
+    $('dForn').value = x ? (x.supplier||'') : '';
+    $('dVenc').value = x ? (expDue(x)||todayISO()) : todayISO();
+    var saved=''; try{ saved=localStorage.getItem('ce_vendedor')||''; }catch(e){}
+    $('dResp').value = x ? (x.created_by||'') : saved;
+    $('dPago').checked = x ? (markPaid || expPaid(x)) : true;
+    $('dDataPag').value = (x && dayOf(x.paid_date)) ? dayOf(x.paid_date) : todayISO();
+    $('dForma').value = (x && METODOS_DESP[x.method]) ? x.method : 'pix';
+    $('dObs').value = x ? (x.note||'') : '';
+    $('dFornList').innerHTML = optList(usedValues('supplier'));
+    syncCatList(); syncPaidFields();
+    $('cardDespesa').scrollIntoView({behavior:'smooth', block:'start'});
+    if(markPaid) $('dDataPag').focus({preventScroll:true}); else $('dDesc').focus({preventScroll:true});
+  }
+  function closeDespesaForm(){ $('cardDespesa').hidden=true; editingExpenseId=null; }
+  $('btnNovaDespesa').addEventListener('click', function(){ openDespesaForm(null); });
+  $('btnCancelDespesa').addEventListener('click', closeDespesaForm);
+  $('dGrupo').addEventListener('change', syncCatList);
+  $('dPago').addEventListener('change', syncPaidFields);
+
+  $('formDespesa').addEventListener('submit', function(e){
+    e.preventDefault();
+    var desc=$('dDesc').value.trim(), amount=parseDecimal($('dValor').value), paid=$('dPago').checked;
+    if(!desc){ showToast('Descreva a despesa.', true); return; }
+    if(isNaN(amount) || amount<=0){ showToast('Informe um valor válido (ex.: 120,00).', true); return; }
+    var doc = {
+      description:desc, amount:Math.round(amount*100)/100, group:$('dGrupo').value,
+      category:$('dCat').value.trim() || 'Sem categoria', supplier:$('dForn').value.trim(),
+      due_date:$('dVenc').value || todayISO(), paid:paid,
+      paid_date: paid ? ($('dDataPag').value || todayISO()) : '',
+      method: paid ? $('dForma').value : '',
+      note:$('dObs').value.trim(), created_by:$('dResp').value.trim()
+    };
+    var editing = !!editingExpenseId, id = editingExpenseId;
+    if(!editing) doc.id = uid();
+    var btn=$('btnSalvarDespesa'); btn.disabled=true; btn.textContent='Salvando…';
+    (editing ? apiPost('updateExpense', doc, id) : apiPost('addExpense', doc)).then(function(){
+      try{ if(doc.created_by) localStorage.setItem('ce_vendedor', doc.created_by); }catch(err){}
+      showToast(editing ? 'Despesa atualizada.' : 'Despesa lançada.');
+      closeDespesaForm();
+      return refreshAll(false);
+    }).catch(function(err){
+      showToast('Não foi possível salvar a despesa ('+err.message+').', true);
+    }).then(function(){ btn.disabled=false; btn.textContent='Salvar despesa'; });
+  });
+
+  function filteredExpenses(){
+    var sit=$('fdSit').value, de=$('fdDe').value, ate=$('fdAte').value, g=$('fdGrupo').value,
+        cat=$('fdCat').value, forn=$('fdForn').value, busca=$('fdBusca').value.trim().toLowerCase();
+    return state.expenses.filter(function(x){
+      var st=expStatus(x), d=expDue(x);
+      if(sit==='aberto' && expPaid(x)) return false;
+      if(sit==='vencida' && st!=='vencida') return false;
+      if(sit==='pago' && !expPaid(x)) return false;
+      if(de && d<de) return false;
+      if(ate && d>ate) return false;
+      if(g && grpKey(x.group)!==g) return false;
+      if(cat && String(x.category||'').trim()!==cat) return false;
+      if(forn && String(x.supplier||'').trim()!==forn) return false;
+      if(busca && (String(x.description||'')+' '+String(x.note||'')).toLowerCase().indexOf(busca)<0) return false;
+      return true;
+    }).sort(function(a,b){
+      var ap=expPaid(a), bp=expPaid(b);
+      if(ap!==bp) return ap ? 1 : -1;
+      if(!ap) return expDue(a).localeCompare(expDue(b));
+      return expPaidDay(b).localeCompare(expPaidDay(a));
+    });
+  }
+  function fillFilterSelect(sel, label, values){
+    var cur=sel.value;
+    sel.innerHTML = '<option value="">'+label+'</option>' + values.map(function(v){ return '<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>'; }).join('');
+    sel.value = cur;
+  }
+
+  function renderDespesas(){
+    var t=todayISO(), t7=addDaysISO(t,7), mk=monthKey(t);
+    var venc={v:0,n:0}, hoje={v:0,n:0}, sete={v:0,n:0}, pago={v:0,n:0}, aberto=0, previsto=0, byGroup={};
+    GROUP_KEYS.forEach(function(k){ byGroup[k]=0; });
+    state.expenses.forEach(function(x){
+      var a=expAmount(x), st=expStatus(x), d=expDue(x);
+      if(!expPaid(x)){
+        aberto+=a;
+        if(st==='vencida'){ venc.v+=a; venc.n++; }
+        else if(st==='hoje'){ hoje.v+=a; hoje.n++; }
+        else if(d<=t7){ sete.v+=a; sete.n++; }
+      } else if(monthKey(expPaidDay(x))===mk){ pago.v+=a; pago.n++; byGroup[grpKey(x.group)]+=a; }
+      if(monthKey(d)===mk) previsto+=a;
+    });
+    $('kVenc').textContent=fmtMoney(venc.v); $('kVencSub').textContent=fmtInt(venc.n)+' conta(s)';
+    $('kHoje').textContent=fmtMoney(hoje.v); $('kHojeSub').textContent=fmtInt(hoje.n)+' conta(s)';
+    $('kSete').textContent=fmtMoney(sete.v); $('kSeteSub').textContent=fmtInt(sete.n)+' conta(s) · em aberto no total: '+fmtMoney(aberto);
+    $('kPago').textContent=fmtMoney(pago.v); $('kPagoSub').textContent=fmtInt(pago.n)+' pagamento(s) neste mês';
+    var badge=$('tabBadgeDespesas'), nAlerta=venc.n+hoje.n;
+    badge.hidden = nAlerta===0; badge.textContent = nAlerta;
+
+    var max=0; GROUP_KEYS.forEach(function(k){ if(byGroup[k]>max) max=byGroup[k]; });
+    $('grpBars').innerHTML = GROUP_KEYS.map(function(k){
+      var w = max>0 ? Math.round(byGroup[k]/max*100) : 0;
+      return '<div class="grp-row"><div class="grp-top"><span>'+GROUPS[k].name+'</span><b>'+fmtMoney(byGroup[k])+'</b></div>'+
+        '<div class="grp-track"><div class="grp-fill" style="width:'+w+'%; background:'+GROUPS[k].color+';"></div></div></div>';
+    }).join('');
+
+    var pct = previsto>0 ? Math.min(100, Math.round(pago.v/previsto*100)) : 0;
+    $('prevPago').innerHTML =
+      '<div class="grp-top" style="margin-bottom:8px;"><span>Contas que vencem no mês: <b>'+fmtMoney(previsto)+'</b></span><span>Pago: <b>'+fmtMoney(pago.v)+'</b></span></div>'+
+      '<div class="progress"><span style="width:'+pct+'%;">'+(pct>=8?pct+'%':'')+'</span></div>'+
+      '<p class="desp-sub" style="margin:10px 0 0;">"Pago" soma tudo que saiu do caixa neste mês, inclusive contas de outros meses.</p>';
+
+    fillFilterSelect($('fdCat'), 'Todas categorias', usedValues('category'));
+    fillFilterSelect($('fdForn'), 'Todos fornecedores', usedValues('supplier'));
+
+    var rows=filteredExpenses();
+    $('emptyDespesas').hidden = rows.length>0;
+    $('emptyDespesas').innerHTML = state.expenses.length ? '<b>Nenhuma despesa encontrada</b>Ajuste os filtros.' : '<b>Nenhuma despesa lançada</b>Use “+ Nova despesa” para registrar a primeira saída de caixa.';
+    document.querySelector('#tblDespesas tbody').innerHTML = rows.map(function(x){
+      var st=expStatus(x), g=grp(x.group), id=escapeHtml(x.id);
+      var pill = st==='pago' ? '<span class="status-pill ok">Paga '+fmtDateBR(expPaidDay(x)).slice(0,5)+'</span>'
+        : st==='vencida' ? '<span class="status-pill out">Vencida</span>'
+        : st==='hoje' ? '<span class="status-pill low">Vence hoje</span>'
+        : '<span class="status-pill open">Em aberto</span>';
+      return '<tr>'+
+        '<td class="num" style="font-size:12.5px; white-space:nowrap;">'+fmtDateBR(expDue(x))+'</td>'+
+        '<td>'+escapeHtml(x.description)+(x.note?'<div class="desp-sub">'+escapeHtml(x.note)+'</div>':'')+'</td>'+
+        '<td><span class="pill-group" style="background:color-mix(in srgb, '+g.color+' 16%, transparent); color:'+g.color+';">'+g.name+'</span></td>'+
+        '<td>'+escapeHtml(x.category||'')+'</td>'+
+        '<td>'+escapeHtml(x.supplier||'—')+'</td>'+
+        '<td class="num-cell">'+fmtMoney(expAmount(x))+'</td>'+
+        '<td>'+pill+(expPaid(x) && METODOS_DESP[x.method] ? '<div class="desp-sub">'+METODOS_DESP[x.method]+'</div>' : '')+'</td>'+
+        '<td><div class="row-flex">'+
+          (expPaid(x) ? '' : '<button class="btn btn-primary btn-sm xPagar" data-id="'+id+'">Pagar</button>')+
+          '<button class="btn btn-ghost btn-sm xEdit" data-id="'+id+'">Editar</button>'+
+          '<button class="btn btn-ghost btn-sm xDel" data-id="'+id+'">Excluir</button>'+
+        '</div></td>'+
+        '</tr>';
+    }).join('');
+    var tot=rows.reduce(function(a,x){ return a+expAmount(x); },0);
+    document.querySelector('#tblDespesas tfoot').innerHTML = rows.length ?
+      '<tr class="footfoot"><td colspan="5">Total ('+fmtInt(rows.length)+' lançamento(s))</td><td class="num-cell">'+fmtMoney(tot)+'</td><td colspan="2"></td></tr>' : '';
+  }
+
+  ['fdSit','fdDe','fdAte','fdGrupo','fdCat','fdForn'].forEach(function(id){ $(id).addEventListener('change', renderDespesas); });
+  $('fdBusca').addEventListener('input', renderDespesas);
+  $('btnLimparDesp').addEventListener('click', function(){
+    ['fdSit','fdDe','fdAte','fdGrupo','fdCat','fdForn','fdBusca'].forEach(function(id){ $(id).value=''; });
+    renderDespesas();
+  });
+
+  document.querySelector('#tblDespesas tbody').addEventListener('click', function(e){
+    var b=e.target.closest('button[data-id]'); if(!b) return;
+    var id=b.getAttribute('data-id');
+    var x=state.expenses.find(function(y){ return String(y.id)===id; }); if(!x) return;
+    if(b.classList.contains('xPagar')){ openDespesaForm(x, true); return; }
+    if(b.classList.contains('xEdit')){ openDespesaForm(x, false); return; }
+    if(b.classList.contains('xDel')){
+      if(b.dataset.confirm==='1'){
+        b.disabled=true;
+        apiPost('deleteExpense', null, id).then(function(){ showToast('Despesa excluída.'); return refreshAll(false); })
+          .catch(function(err){ b.disabled=false; showToast('Erro ao excluir despesa ('+err.message+').', true); });
+      } else {
+        b.dataset.confirm='1'; b.textContent='Confirmar exclusão';
+        setTimeout(function(){ b.dataset.confirm='0'; b.textContent='Excluir'; }, 3000);
+      }
+    }
+  });
+
+  $('btnCsvDesp').addEventListener('click', function(){
+    function q(t){ return '"'+String(t==null?'':t).replace(/"/g,'""')+'"'; }
+    var linhas=[['Vencimento','Descrição','Grupo','Categoria','Fornecedor','Valor','Pago','Data pagamento','Forma','Observação','Lançado por']];
+    filteredExpenses().forEach(function(x){
+      linhas.push([fmtDateBR(expDue(x)), q(x.description), q(grp(x.group).name), q(x.category), q(x.supplier), toDecimalStr(expAmount(x)),
+        expPaid(x)?'Sim':'Não', expPaid(x)?fmtDateBR(expPaidDay(x)):'', METODOS_DESP[x.method]||'', q(x.note), q(x.created_by)]);
+    });
+    var csv = '﻿' + linhas.map(function(l){ return l.join(';'); }).join('\r\n');
+    var blob = new Blob([csv], { type:'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'despesas-gda-' + todayISO() + '.csv';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  });
+
+  // Despesas no período da aba Margem (despesas da operação pelo vencimento; saídas de caixa pelo pagamento).
+  function despesasNoPeriodo(de, ate){
+    var r={ ops:0, opsN:0, porCat:{}, compras:0, invest:0, retiradas:0 };
+    state.expenses.forEach(function(x){
+      var d=expDue(x); if((de && d<de) || (ate && d>ate)) return;
+      var a=expAmount(x), g=grpKey(x.group);
+      if(g==='operacional'){ r.ops+=a; r.opsN++; var c=String(x.category||'').trim()||'Sem categoria'; r.porCat[c]=(r.porCat[c]||0)+a; }
+      else if(g==='compra') r.compras+=a; else if(g==='investimento') r.invest+=a; else r.retiradas+=a;
+    });
+    r.saidas = saidasPagas(de, ate);
+    return r;
+  }
+
   /* ---------- master render ---------- */
   function renderAll(){
     renderPainel();
@@ -2047,6 +2451,7 @@
     renderBrindes();
     renderReceber();
     renderClientes();
+    renderDespesas();
     renderMargem();
     var sel = document.getElementById('vProduto');
     populateProdutoSelect(sel, sel.value);
@@ -2072,6 +2477,7 @@
       state.products = res.products || [];
       state.sales = res.sales || [];
       state.movements = res.movements || [];
+      state.expenses = res.expenses || [];
       planilhaClientes = res.customers || [];
       planilhaErro = res.customers_error || '';
       montarClientes();
