@@ -250,6 +250,17 @@
       });
     });
   });
+  // "Comprar de novo" (Área de Membros): interesse-camisa.html?nome=&piloto=&whatsapp=
+  (function preencherPeloLink() {
+    var q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+    var mapa = { identificacao: q.get('nome'), piloto: (q.get('piloto') || '').replace(/\D/g, ''), whatsapp: q.get('whatsapp') };
+    Object.keys(mapa).forEach(function (k) {
+      if (!mapa[k]) return;
+      var el = document.getElementById(k); if (!el) return;
+      el.value = mapa[k];
+      try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+    });
+  })();
 })();
 </script>
 </body>

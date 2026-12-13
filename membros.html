@@ -51,6 +51,26 @@
   .barra-salvar .btn{min-width:220px;}
   .suporte{font-size:13px;color:var(--txt3);text-align:center;line-height:1.6;}
   .suporte a{color:var(--txt2);text-decoration:underline;}
+  /* painel do membro (mesma ideia da home do /admin) */
+  .areas{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px;}
+  .area{--c:255,219,0;display:flex;align-items:center;gap:16px;padding:18px 18px;border-radius:18px;background:var(--card);border:1px solid rgba(var(--c),.40);color:var(--txt);text-align:left;width:100%;font:inherit;min-height:92px;transition:transform .12s,border-color .12s;}
+  .area:hover{transform:translateY(-2px);border-color:rgb(var(--c));}
+  .area .ic{width:50px;height:50px;flex:none;border-radius:13px;background:rgba(var(--c),.12);display:flex;align-items:center;justify-content:center;color:rgb(var(--c));}
+  .area .nome{display:block;font-family:'Oswald',sans-serif;font-weight:600;font-size:21px;color:rgb(var(--c));}
+  .area .desc{display:block;font-size:13.5px;color:var(--txt3);margin-top:3px;line-height:1.45;}
+  .area .seta{margin-left:auto;color:rgba(var(--c),.8);font-size:22px;}
+  .a-dados{--c:255,219,0;} .a-parcerias{--c:180,150,255;} .a-compras{--c:79,209,197;}
+  .voltar{max-width:560px;margin:0 auto 14px;display:flex;}
+  .voltar button{background:none;border:none;color:var(--txt2);font-weight:700;font-size:14px;padding:6px 0;}
+  .compra{display:flex;flex-direction:column;gap:10px;padding:16px 18px;background:var(--campo);border-radius:14px;}
+  .compra .cab{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--txt3);}
+  .compra .item{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;font-size:14.5px;}
+  .compra .item b{font-weight:700;}
+  .compra .item .val{font-family:'Oswald',sans-serif;font-size:16px;white-space:nowrap;}
+  .compra .det{font-size:12px;color:var(--txt4);margin-top:2px;}
+  .compra .acoes{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
+  .tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;}
+  .tag-ok{background:rgba(127,217,154,.14);color:var(--ok);} .tag-am{background:rgba(255,219,0,.14);color:var(--am);} .tag-cz{background:rgba(245,241,234,.08);color:var(--txt3);}
   @media (max-width:560px){ .grade{grid-template-columns:1fr;} .topo h1{font-size:28px;} }
 </style>
 </head>
@@ -122,7 +142,50 @@
   </div>
 
   <!-- DADOS -->
+  <!-- PAINEL DO MEMBRO -->
+  <div id="tela-home" hidden>
+    <nav class="areas" aria-label="Opções da Área de Membros">
+      <button type="button" class="area a-dados" data-ir="tela-dados">
+        <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg></span>
+        <span><span class="nome">Atualizar meus dados</span><span class="desc">WhatsApp, contatos de emergência, saúde e veículo</span></span>
+        <span class="seta">›</span>
+      </button>
+      <button type="button" class="area a-parcerias" data-ir="tela-parcerias">
+        <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12l3 3 5-5"></path><path d="M3 12l4-4 4 2 4-2 6 6-5 5-3-1-3 1z"></path></svg></span>
+        <span><span class="nome">Parcerias GDA</span><span class="desc">Descontos e vantagens para membros</span></span>
+        <span class="seta">›</span>
+      </button>
+      <button type="button" class="area a-compras" data-ir="tela-compras">
+        <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2l2.4 12.2a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 7H6"></path><circle cx="9" cy="20" r="1.4"></circle><circle cx="18" cy="20" r="1.4"></circle></svg></span>
+        <span><span class="nome">Minhas compras GDA</span><span class="desc">Histórico e opção de repetir compras</span></span>
+        <span class="seta">›</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- PARCERIAS (em breve) -->
+  <div id="tela-parcerias" hidden>
+    <div class="voltar"><button type="button" data-ir="tela-home">‹ Voltar ao painel</button></div>
+    <div class="card" style="text-align:center;align-items:center;">
+      <div class="secao">Em breve</div>
+      <h2>Parcerias GDA</h2>
+      <span class="dica" style="font-size:14px;">Estamos preparando descontos e vantagens com parceiros para os membros da equipe. Assim que estiver pronto, aparece aqui.</span>
+    </div>
+  </div>
+
+  <!-- MINHAS COMPRAS -->
+  <div id="tela-compras" hidden>
+    <div class="voltar"><button type="button" data-ir="tela-home">‹ Voltar ao painel</button></div>
+    <div class="card">
+      <h2>Minhas compras GDA</h2>
+      <span class="dica" id="compras-status">Carregando suas compras…</span>
+      <div id="compras-lista" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <span class="dica" style="text-align:center;">Os valores mostrados são os da época da compra. Preços sujeitos a atualizações.</span>
+    </div>
+  </div>
+
   <form id="tela-dados" hidden novalidate>
+    <div class="voltar"><button type="button" data-ir="tela-home">‹ Voltar ao painel</button></div>
     <div class="card">
       <div style="display:flex;align-items:center;gap:18px;">
         <div><div class="dica">Piloto</div><div class="num-grande" id="d-num">—</div></div>
@@ -229,7 +292,8 @@
   var SUPORTE = '557331914501';
   var DOMINIO_MEMBRO = '@membros.equipegda.com.br';
   var $ = function (id) { return document.getElementById(id); };
-  var TELAS = ['tela-convite', 'tela-convite-ruim', 'tela-login', 'tela-pedido', 'tela-pedido-ok', 'tela-dados'];
+  var TELAS = ['tela-convite', 'tela-convite-ruim', 'tela-login', 'tela-pedido', 'tela-pedido-ok', 'tela-home', 'tela-dados', 'tela-parcerias', 'tela-compras'];
+  var TELAS_LOGADO = ['tela-home', 'tela-dados', 'tela-parcerias', 'tela-compras'];
   var CAMPOS_TEXTO = ['telefone', 'apelido', 'email', 'tipo_sanguineo',
     'contato_emergencia_1_nome', 'contato_emergencia_1_parentesco', 'contato_emergencia_1_whatsapp',
     'contato_emergencia_2_nome', 'contato_emergencia_2_parentesco', 'contato_emergencia_2_whatsapp',
@@ -241,7 +305,8 @@
   function mostrar(tela) {
     $('carregando').hidden = true;
     TELAS.forEach(function (t) { $(t).hidden = t !== tela; });
-    $('btn-sair').hidden = tela !== 'tela-dados';
+    $('btn-sair').hidden = TELAS_LOGADO.indexOf(tela) < 0;
+    if (TELAS_LOGADO.indexOf(tela) > -1) textoTopo(tela);
   }
   function zap(texto) { return 'https://wa.me/' + SUPORTE + '?text=' + encodeURIComponent(texto); }
   function soDigitos(v) { return String(v || '').replace(/\D/g, ''); }
@@ -421,7 +486,7 @@
       if (!d) { sb.auth.signOut(); erroEm('lg-erro', 'Não encontramos sua ficha. Fale com o suporte.'); mostrar('tela-login'); return; }
       preencher(d);
       scrollTopo();
-      mostrar('tela-dados');
+      abrirTela(TELAS_LOGADO.indexOf(location.hash.slice(1)) > -1 ? location.hash.slice(1) : 'tela-home', true);
     });
   }
   function preencher(d) {
@@ -510,13 +575,168 @@
         var erroTel2 = r3 && r3.error;
         Promise.resolve(sb.rpc('meus_dados')).then(function (r2) {
           var d = r2 && !r2.error && (Array.isArray(r2.data) ? r2.data[0] : r2.data);
-          if (d) preencher(d);
+          if (d) { preencher(d); textoTopo('tela-dados'); }
           if (erroTel2) { $('f-telefone_2').value = fmtTel(tel2); erroEm('dados-erro', 'Seus dados foram salvos, mas não deu para salvar o WhatsApp 2. Tente de novo.'); return; }
           $('salvo').hidden = false;
         });
       });
     }, function () { btn.disabled = false; btn.textContent = 'Salvar alterações'; erroEm('dados-erro', 'Sem conexão agora. Tente de novo.'); });
   });
+
+  // ---------- painel do membro: navegação ----------
+  function primeiroNome() { return String((dados && (dados.apelido || dados.nome_completo || dados.nome)) || '').trim().split(/\s+/)[0]; }
+  function textoTopo(tela) {
+    var nome = primeiroNome();
+    var t = {
+      'tela-home': ['Olá' + (nome ? ', ' + nome : '') + '!', 'Esta é a sua Área de Membros. Escolha o que você quer fazer.'],
+      'tela-dados': ['Atualizar meus dados', 'Confira seus dados e atualize o que mudou. Toque em “Salvar alterações” no final.'],
+      'tela-parcerias': ['Parcerias GDA', 'Vantagens para quem faz parte da equipe.'],
+      'tela-compras': ['Minhas compras GDA', 'Tudo o que você já comprou com a equipe. Quer de novo? É só tocar em “Comprar de novo”.']
+    }[tela];
+    if (!t) return;
+    $('topo-titulo').textContent = t[0];
+    $('topo-texto').textContent = t[1];
+  }
+  function abrirTela(tela, substituir) {
+    mostrar(tela);
+    scrollTopo();
+    var h = tela === 'tela-home' ? location.pathname + location.search : '#' + tela;
+    try { if (substituir) history.replaceState(null, '', h); else history.pushState(null, '', h); } catch (e) {}
+    if (tela === 'tela-compras') carregarCompras();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ir]'); if (!b) return;
+    e.preventDefault(); abrirTela(b.getAttribute('data-ir'));
+  });
+  window.addEventListener('popstate', function () {
+    if (!dados) return;
+    var t = location.hash.slice(1);
+    mostrar(TELAS_LOGADO.indexOf(t) > -1 ? t : 'tela-home');
+    if (t === 'tela-compras') carregarCompras();
+  });
+
+  // ---------- minhas compras ----------
+  var API_VENDAS = 'https://script.google.com/macros/s/AKfycbwD_VuIrQK9WusXinCg03e732PUX9jaPRNkOKcCRN181tMh6M8l_La2qq-GPw39t0Hr/exec';
+  // Enquanto a remessa de camisas estiver fechada, "Comprar de novo" de camisa/balaclava leva à lista de interesse.
+  // Quando abrir uma remessa nova, troque para true: o botão leva direto ao resumo do pedido já preenchido.
+  var REMESSA_CAMISA_ABERTA = false;
+  var camisas = [];   // pedidos de camisa do próprio membro (detalhes de tamanho/estampa)
+
+  function brl(v) { return 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ','); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function diaVenda(s) {
+    var d = s.date;
+    if (d && /^\d{4}-\d{2}-\d{2}$/.test(String(d))) return String(d);
+    var x = new Date(d || Number(s.ts) || 0);
+    if (isNaN(x.getTime()) || x.getTime() === 0) return '';
+    return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2);
+  }
+  function tipoProduto(nome) {
+    var n = String(nome || '');
+    if (/Adesivo de Identifica/i.test(n)) return 'adesivo';
+    if (/Camisa Piloto Oficial|Manga Curta|Balaclava/i.test(n)) return 'camisa';
+    return 'loja';
+  }
+  function situacaoVenda(s) {
+    var m = s.payment_method || 'dinheiro';
+    if (m === 'presente') return '<span class="tag tag-cz">Brinde</span>';
+    if (m === 'a_receber') {
+      var falta = (Number(s.total) || 0) - (Number(s.paid_amount) || 0);
+      return falta > 0.009 ? '<span class="tag tag-am">Falta pagar ' + brl(falta) + '</span>' : '<span class="tag tag-ok">Pago ✓</span>';
+    }
+    return '<span class="tag tag-ok">Pago ✓</span>';
+  }
+  function linkComprarDeNovo(s) {
+    var tipo = tipoProduto(s.product_name), d = dados || {};
+    var num = d.num != null ? String(d.num) : '';
+    var nomeCompleto = String(d.nome_completo || d.nome || '').trim();
+    var tel = fmtTel(d.telefone || '');
+    if (tipo === 'adesivo') {
+      var carro = /CARRO/i.test(s.product_name);
+      var q = new URLSearchParams({ nome: nomeCompleto, num: num, wa: tel, moto: carro ? '0' : String(Number(s.qty) || 1), carro: carro ? String(Number(s.qty) || 1) : '0' });
+      return { href: 'pedido-adesivo.html?' + q.toString(), externo: false, nota: '' };
+    }
+    if (tipo === 'camisa') {
+      if (!REMESSA_CAMISA_ABERTA) {
+        var qi = new URLSearchParams({ nome: nomeCompleto, piloto: num, whatsapp: tel });
+        return { href: 'interesse-camisa.html?' + qi.toString(), externo: false, nota: 'A remessa de camisas está fechada — você entra na lista e é avisado quando abrir a próxima.' };
+      }
+      var ped = camisas[0] || {};
+      var qr = new URLSearchParams({ item: ped.item === 'feminina' ? 'feminina' : 'masculina', piloto: num, nome: ped.nome_estampa || primeiroNome(), identificacao: nomeCompleto, tamanho: ped.tamanho || '', whatsapp: tel });
+      var pagina = /Manga Curta/i.test(s.product_name) ? 'pedido-manga-curta.html' : 'pedido-resumo.html';
+      return { href: pagina + '?' + qr.toString(), externo: false, nota: '' };
+    }
+    var msg = 'Olá! Sou o ' + (Number(num) === 0 ? 'piloto ADM' : 'piloto Nº ' + num) + (nomeCompleto ? ' (' + nomeCompleto + ')' : '') +
+      ' e quero comprar de novo: ' + (Number(s.qty) || 1) + '× ' + s.product_name + '.';
+    return { href: zap(msg), externo: true, nota: 'Abre o WhatsApp do suporte com o pedido já escrito.' };
+  }
+  function detalheCamisa(s) {
+    if (tipoProduto(s.product_name) !== 'camisa' || !camisas.length) return '';
+    var dia = diaVenda(s), c = null;
+    camisas.forEach(function (p) { if (!c && String(p.created_at || '').slice(0, 10) <= dia) c = p; });
+    c = c || camisas[0];
+    if (/Balaclava/i.test(s.product_name)) return '';
+    var partes = [];
+    if (c.tamanho) partes.push('tam. ' + c.tamanho);
+    if (c.nome_estampa) partes.push('estampa “' + String(c.nome_estampa).trim() + '”');
+    return partes.length ? '<div class="det">' + esc(partes.join(' · ')) + '</div>' : '';
+  }
+  var carregandoCompras = false;
+  function carregarCompras() {
+    if (carregandoCompras) return;
+    carregandoCompras = true;
+    $('compras-status').hidden = false;
+    $('compras-status').textContent = 'Carregando suas compras…';
+    $('compras-lista').innerHTML = '';
+    Promise.resolve(sb.auth.getSession()).then(function (r) {
+      var token = r && r.data && r.data.session && r.data.session.access_token;
+      if (!token) throw new Error('sessao');
+      var pCamisas = Promise.resolve(sb.rpc('minhas_camisas')).then(function (x) {
+        camisas = (x && !x.error && Array.isArray(x.data)) ? x.data : [];
+      }, function () { camisas = []; });
+      var pVendas = fetch(API_VENDAS, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'minhasCompras', token: token }) })
+        .then(function (resp) { return resp.json(); });
+      return Promise.all([pVendas, pCamisas]).then(function (res) { return res[0]; });
+    }).then(function (res) {
+      carregandoCompras = false;
+      if (!res || !res.ok) {
+        if (res && res.error === 'login_invalido') { mostrar('tela-login'); erroEm('lg-erro', 'Sua sessão expirou. Entre de novo.'); return; }
+        $('compras-status').textContent = 'Não foi possível carregar suas compras agora. Tente de novo em instantes.';
+        return;
+      }
+      desenharCompras(res.compras || []);
+    }, function () {
+      carregandoCompras = false;
+      $('compras-status').textContent = 'Sem conexão agora. Tente de novo em instantes.';
+    });
+  }
+  function desenharCompras(lista) {
+    if (!lista.length) {
+      $('compras-status').textContent = 'Ainda não encontramos compras no seu número de piloto. Se você comprou algo e não aparece aqui, fale com o suporte.';
+      return;
+    }
+    // agrupa os itens da mesma compra (mesmo order_id)
+    var grupos = {}, ordem = [];
+    lista.forEach(function (s) {
+      var k = s.order_id || s.id;
+      if (!grupos[k]) { grupos[k] = { dia: diaVenda(s), ts: Number(s.ts) || 0, itens: [] }; ordem.push(k); }
+      grupos[k].itens.push(s);
+    });
+    ordem.sort(function (a, b) { return (grupos[b].dia || '').localeCompare(grupos[a].dia || '') || (grupos[b].ts - grupos[a].ts); });
+    var total = lista.reduce(function (t, s) { return t + ((s.payment_method === 'presente') ? 0 : (Number(s.total) || 0)); }, 0);
+    $('compras-status').textContent = lista.length + ' item(ns) · ' + brl(total) + ' em compras com a equipe.';
+    $('compras-lista').innerHTML = ordem.map(function (k) {
+      var g = grupos[k];
+      return '<div class="compra"><div class="cab"><span>' + (g.dia ? dataBR(g.dia) : 'Sem data') + '</span><span>' + g.itens.length + ' item(ns)</span></div>' +
+        g.itens.map(function (s) {
+          var l = linkComprarDeNovo(s);
+          return '<div class="item"><div><b>' + (Number(s.qty) || 1) + '× ' + esc(s.product_name) + '</b>' + detalheCamisa(s) + '</div><span class="val">' + brl(s.total) + '</span></div>' +
+            '<div class="acoes">' + situacaoVenda(s) +
+              '<a class="btn btn-peq" href="' + esc(l.href) + '"' + (l.externo ? ' target="_blank" rel="noopener"' : '') + '>Comprar de novo</a></div>' +
+            (l.nota ? '<span class="dica">' + esc(l.nota) + '</span>' : '');
+        }).join('') + '</div>';
+    }).join('');
+  }
 
   iniciar();
 })();

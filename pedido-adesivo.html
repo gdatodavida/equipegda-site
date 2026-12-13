@@ -478,6 +478,22 @@
 
   document.getElementById('btn-pagar').addEventListener('click', gerarPix);
 
+  // "Comprar de novo" (Área de Membros): pedido-adesivo.html?nome=&num=&wa=&moto=&carro=
+  // Preenche os dados, confere o piloto e já abre a etapa do pedido com as quantidades.
+  (function preencherPeloLink() {
+    var q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+    var nome = (q.get('nome') || '').trim(), num = (q.get('num') || '').replace(/\D/g, '').slice(0, 6), wa = q.get('wa') || '';
+    if (!nome || !num) return;
+    var elNome = document.getElementById('ad-nome'), elNum = document.getElementById('ad-numero'), elWa = document.getElementById('ad-wa');
+    elNome.value = nome; state.nome = nome;
+    elNum.value = num; state.numero = num;
+    var f = formatarWhatsapp(wa); elWa.value = f; state.whatsapp = f;
+    qtd.moto = Math.max(0, Math.min(MAX_POR_ITEM, parseInt(q.get('moto'), 10) || 0));
+    qtd.carro = Math.max(0, Math.min(MAX_POR_ITEM, parseInt(q.get('carro'), 10) || 0));
+    renderCarrinho();
+    if (!erroWhatsapp(f)) document.getElementById('btn-continuar').click();
+  })();
+
   document.getElementById('btn-voltar-1').addEventListener('click', function () {
     if (painelPix) { painelPix.parar(); painelPix = null; }
     document.getElementById('screen-2').style.display = 'none';
