@@ -541,6 +541,7 @@
     <div class="panel">
       <div class="panel-body">
         <div class="table-wrap">
+          <p style="margin:10px 16px 4px; font-size:12px; color:var(--ink-faint);">Mudou o custo de um produto? O custo novo vale para as <b>vendas daqui pra frente</b>. As vendas antigas guardam o custo do dia em que foram feitas.</p>
           <table id="tblEstoqueGerenciar">
             <thead><tr><th>Produto</th><th class="num-cell">Preço</th><th>Custo unit.</th><th class="num-cell">Vendido</th><th>Disponível</th><th class="num-cell">Valor estoque</th><th>Ações</th></tr></thead>
             <tbody></tbody>
@@ -1441,6 +1442,7 @@
             id: uid(), order_id: orderId,
             product_id: it.product_id, product_name: it.product_name,
             qty: it.qty, unit_price: it.unit_price, total: it.subtotal,
+            unit_cost: (function(){ var c = costOf(state.products.find(function(p){ return p.id===it.product_id; })); return c==null ? '' : c; })(),
             seller: seller, date: date, note: obs, ts: Date.now(),
             payment_method: selectedPaymentMethod, comprovante_url: receiptUrl || '',
             paid_amount: itemPaid[idx],
@@ -1972,6 +1974,15 @@
     var n = typeof p.cost==='number' ? p.cost : parseDecimal(p.cost);
     return (isNaN(n) || n<0) ? null : n;
   }
+  // Custo unitário de UMA venda: o custo guardado nela no dia da venda (coluna unit_cost).
+  // Vendas sem esse dado usam o custo atual do produto (e são completadas sozinhas, ver congelarCustosPendentes).
+  function costOfSale(s, p){
+    if(s && s.unit_cost!==undefined && s.unit_cost!==null && s.unit_cost!==''){
+      var n = typeof s.unit_cost==='number' ? s.unit_cost : parseDecimal(s.unit_cost);
+      if(!isNaN(n) && n>=0) return n;
+    }
+    return costOf(p);
+  }
   function productOfSale(s){
     var pid = String(s.product_id==null?'':s.product_id);
     var p = pid ? state.products.find(function(x){ return String(x.id)===pid; }) : null;
@@ -1992,7 +2003,7 @@
     var r = { faturamento:0, fatComCusto:0, custo:0, brindesCusto:0, brindesQtd:0, lucro:0, margem:0, semCustoFat:0, semCustoProdutos:[], porProduto:{}, porMes:{} };
     var semCusto = {};
     sales.forEach(function(s){
-      var p = productOfSale(s), c = costOf(p), qty = Number(s.qty)||0, total = Number(s.total)||0;
+      var p = productOfSale(s), c = costOfSale(s, p), qty = Number(s.qty)||0, total = Number(s.total)||0;
       var chave = p ? String(p.id) : ('nome:'+normNome(s.product_name));
       var pp = r.porProduto[chave] || (r.porProduto[chave] = { nome: p ? p.name : (s.product_name||'—'), qty:0, faturamento:0, custoUnit:c, custo:0, lucro:0, brindesQtd:0, brindesCusto:0, semCusto: c==null });
       var mes = saleDay(s).slice(0,7);
@@ -2004,9 +2015,10 @@
       }
       r.faturamento += total; pp.qty += qty; pp.faturamento += total; pm.faturamento += total;
       if(c==null){ r.semCustoFat += total; if(p || s.product_name) semCusto[chave] = pp.nome; return; }
-      r.fatComCusto += total; r.custo += c*qty;
-      pp.custo += c*qty; pp.lucro += total - c*qty; pm.lucro += total - c*qty;
+      r.fatComCusto += total; r.custo += c*qty; pp.qtdComCusto = (pp.qtdComCusto||0) + qty;
+      pp.custo += c*qty; pp.lucro += total - c*qty; pm.lucro += total - c*qty; pp.semCusto = false;
     });
+    Object.keys(r.porProduto).forEach(function(k){ var pp = r.porProduto[k]; if(pp.qty>0 && !pp.semCusto) pp.custoUnit = pp.custo / Math.max(1, pp.qtdComCusto||pp.qty); });
     r.lucro = r.fatComCusto - r.custo - r.brindesCusto;
     r.margem = r.fatComCusto>0 ? r.lucro / r.fatComCusto : 0;
     r.semCustoProdutos = Object.keys(semCusto).map(function(k){ return semCusto[k]; });
@@ -2443,6 +2455,31 @@
     return r;
   }
 
+  /* ---------- histórico de custo ----------
+     Vendas lançadas fora deste painel (pedidos do site) chegam sem unit_cost.
+     Aqui elas recebem o custo atual do produto, até 15 por atualização, para
+     não mudarem de custo quando o produto for reajustado depois. */
+  var congelando = false;
+  function congelarCustosPendentes(){
+    if(congelando || !apiOk) return;
+    var temColuna = state.sales.some(function(s){ return s.unit_cost!==undefined; });
+    if(!temColuna) return; // só depois de rodar congelarCustosDasVendas no Apps Script
+    var faltando = state.sales.filter(function(s){
+      if(s.unit_cost!=='' && s.unit_cost!==null && s.unit_cost!==undefined) return false;
+      return costOf(productOfSale(s))!=null;
+    }).slice(0,15);
+    if(!faltando.length) return;
+    congelando = true;
+    var chain = Promise.resolve();
+    faltando.forEach(function(s){
+      chain = chain.then(function(){
+        var c = costOf(productOfSale(s));
+        return apiPost('updateSale', { unit_cost: c }, s.id).then(function(){ s.unit_cost = c; });
+      });
+    });
+    chain.catch(function(err){ console.warn('[GDA] custo da venda:', err); }).then(function(){ congelando = false; });
+  }
+
   /* ---------- master render ---------- */
   function renderAll(){
     renderPainel();
@@ -2485,6 +2522,7 @@
       apiOk = true;
       setConn('on');
       renderAll();
+      congelarCustosPendentes();
       if(showFeedback) showToast('Dados atualizados.');
     }).catch(function(err){
       apiOk = false;
