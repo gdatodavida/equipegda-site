@@ -109,6 +109,12 @@
     main{padding:16px 12px 60px;}
     .col-tel,.col-sang,.col-ades,.col-veic{display:none;}
     .grade{grid-template-columns:1fr;}
+    /* Celular: todos os botões do resumo cabem numa tela só (3 por linha, mais compactos) */
+    .resumo{grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px;}
+    .tile{padding:8px 10px;border-radius:11px;}
+    .tile .n{font-size:20px;line-height:1.15;}
+    .tile .l{font-size:10.5px;line-height:1.25;}
+    .tile-sep{font-size:10px;margin:2px 0 -3px;}
   }
 </style>
 <meta name="theme-color" content="#14110F">
@@ -447,14 +453,14 @@
     var c = contar(), f = $('filtro').value;
     var tiles = [['credenciado', 'Credenciados'], ['incompleto', 'Sem cadastro completo'], ['adesivo_nao_entregue', 'Adesivo a entregar'], ['sem_numero', 'Sem número'], ['livre', 'Números livres']];
     var tilesVeic = [['v_moto', '🏍 Só moto'], ['v_carro', '🚗 Só carro'], ['v_ambos', 'Moto e carro'], ['v_sem', 'Veículo não informado']];
-    function tile(t) { return '<button type="button" class="tile' + (t[0] === 'livre' ? ' destaque' : '') + (f === t[0] ? ' ativo' : '') + '" data-f="' + t[0] + '"><div class="n">' + c[t[0]] + '</div><div class="l">' + t[1] + '</div></button>'; }
+    function tile(t) { return '<button type="button" class="tile' + (f === t[0] ? ' ativo' : '') + '" data-f="' + t[0] + '"><div class="n">' + c[t[0]] + '</div><div class="l">' + t[1] + '</div></button>'; }
     function tileDisp(cat) {
       var n = dispOk === false ? '—' : dispOk === null ? '…' : disp.filter(function (d) { return d.categoria === cat; }).length;
       return '<button type="button" class="tile destaque' + (dispAberto === cat ? ' ativo' : '') + '" data-disp="' + cat + '"><div class="n">' + n + '</div><div class="l">' + DISP[cat] + '</div></button>';
     }
     $('resumo').innerHTML = tiles.map(tile).join('') +
-      '<div class="tile-sep">Números disponíveis por categoria</div>' + ['moto', 'carro', 'ambos'].map(tileDisp).join('') +
-      '<div class="tile-sep">Veículo</div>' + tilesVeic.map(tile).join('');
+      '<div class="tile-sep">Veículo</div>' + tilesVeic.map(tile).join('') +
+      '<div class="tile-sep">Números disponíveis por categoria</div>' + ['moto', 'carro', 'ambos'].map(tileDisp).join('');
   }
   $('resumo').addEventListener('click', function (e) {
     var bd = e.target.closest('[data-disp]');
