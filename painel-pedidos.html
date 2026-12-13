@@ -265,6 +265,40 @@
     return '<span style="font-family: \'Oswald\', sans-serif; font-weight: 600; font-size: 17px; color: ' + (n > 0 ? 'var(--g-txt)' : 'var(--g-txt5)') + ';">' + n + '</span>';
   }
 
+  // ----- Datas do pedido (legenda cinza embaixo do nome) -----
+  var pixPagoEm = {};
+  function dataHora(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var dd = ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2);
+    if (d.getFullYear() !== new Date().getFullYear()) dd += '/' + String(d.getFullYear()).slice(-2);
+    return dd + ' às ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+  function diasDesde(iso) {
+    var d = new Date(iso); if (isNaN(d.getTime())) return null;
+    return Math.floor((Date.now() - d.getTime()) / 86400000);
+  }
+  function datasHtml(p) {
+    var linhas = [];
+    if (p.created_at) linhas.push('Pedido: ' + dataHora(p.created_at));
+    var pix = pixPagoEm[String(p.id)];
+    if (p.forma_pagamento === 'parcelado') {
+      if (pix) linhas.push('1ª parcela: ' + dataHora(pix));
+      else if (p.status === 'entrada_paga' || p.status === 'pago') linhas.push('1ª parcela: paga (data não registrada)');
+      if (p.status === 'pago' && p.pago_em) linhas.push('2ª parcela: ' + dataHora(p.pago_em));
+      else if (p.status === 'entrada_paga') {
+        var n = pix ? diasDesde(pix) : null;
+        linhas.push('2ª parcela: em aberto' + (n !== null ? ' · ' + (n === 0 ? 'entrada paga hoje' : n === 1 ? 'há 1 dia da entrada' : 'há ' + n + ' dias da entrada') : ''));
+      }
+    } else if (p.status === 'pago') {
+      var pagoEm = pix || p.pago_em;
+      if (pagoEm) linhas.push('Pago: ' + dataHora(pagoEm));
+    }
+    if (p.retirada_em) linhas.push('Retirada: ' + dataHora(p.retirada_em));
+    if (!linhas.length) return '';
+    return '<span style="display: block; margin-top: 6px; font-family: \'Manrope\', sans-serif; font-size: 11.5px; line-height: 1.5; color: var(--g-txt4);">' + linhas.map(escapeHtml).join('<br>') + '</span>';
+  }
+
   function linhaHtml(p) {
     var nome = p.identificacao || '—';
     var estampa = p.nome_estampa ? '<br><span style="font-size: 12px; color: var(--g-txt3);">Estampa: ' + escapeHtml(p.nome_estampa) + '</span>' : '';
@@ -275,7 +309,7 @@
 
     return (
       '<div style="display: grid; grid-template-columns: 1.2fr 0.5fr 1fr 1fr 0.55fr 0.6fr 0.8fr 1.3fr; gap: 12px; align-items: center; padding: 16px 22px; border-top: 1px solid rgba(var(--g-ink-rgb),0.06);">' +
-        '<span style="font-family: \'Manrope\', sans-serif; font-size: 14px; color: var(--g-txt2);">' + escapeHtml(nome) + estampa + '</span>' +
+        '<span style="font-family: \'Manrope\', sans-serif; font-size: 14px; color: var(--g-txt2);">' + escapeHtml(nome) + estampa + datasHtml(p) + '</span>' +
         '<span style="font-family: \'Oswald\', sans-serif; font-weight: 600; font-size: 16px; color: var(--g-am-txt);">' + (p.piloto ? escapeHtml(p.piloto) : '<span style="color: var(--g-txt5);">—</span>') + '</span>' +
         waHtml +
         '<span style="font-family: \'Manrope\', sans-serif; font-size: 14px; color: var(--g-txt2);">' + itemHtml(p) + '</span>' +
@@ -289,14 +323,20 @@
 
   function carregarPedidos() {
     // Pagamentos (somente leitura para o admin): serve para saber quais pedidos já geraram Pix. Se falhar, segue sem.
-    var pPag = Promise.resolve(window.gdaSupabase.from('pagamentos').select('referencia_id').eq('tipo', 'camisa'))
+    var pPag = Promise.resolve(window.gdaSupabase.from('pagamentos').select('referencia_id,status,pago_em').eq('tipo', 'camisa'))
       .then(function (r) {
         pedidosComPix = null;
+        pixPagoEm = {};
         if (r && !r.error && Array.isArray(r.data)) {
           pedidosComPix = {};
-          r.data.forEach(function (x) { pedidosComPix[String(x.referencia_id)] = true; });
+          r.data.forEach(function (x) {
+            var ref = String(x.referencia_id);
+            pedidosComPix[ref] = true;
+            // data do 1º Pix aprovado desse pedido (entrada, ou pagamento à vista)
+            if (x.status === 'aprovado' && x.pago_em && (!pixPagoEm[ref] || x.pago_em < pixPagoEm[ref])) pixPagoEm[ref] = x.pago_em;
+          });
         }
-      }, function () { pedidosComPix = null; });
+      }, function () { pedidosComPix = null; pixPagoEm = {}; });
     pPag.then(function () {
       return window.gdaSupabase.from('pedidos').select('*').order('created_at', { ascending: false });
     }).then(function (result) {

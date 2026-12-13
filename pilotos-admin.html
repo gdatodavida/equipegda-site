@@ -49,6 +49,7 @@
   .col-tel{white-space:nowrap;}
   .zap{color:var(--ok);font-weight:600;}
   .veic{font-size:12.5px;color:var(--txt2);white-space:nowrap;}
+  .tabela, #disp{ scroll-margin-top:84px; }
   .tile.destaque{background:var(--g-am);border-color:var(--g-am);color:var(--g-on-am);}
   .tile.destaque .l{color:var(--g-on-am);opacity:.85;}
   .tile.destaque.ativo{box-shadow:0 0 0 3px rgba(var(--g-am-rgb),.35);}
@@ -457,11 +458,24 @@
   }
   $('resumo').addEventListener('click', function (e) {
     var bd = e.target.closest('[data-disp]');
-    if (bd) { dispAberto = dispAberto === bd.dataset.disp ? '' : bd.dataset.disp; desenharResumo(); desenharDisp(); return; }
+    if (bd) {
+      dispAberto = dispAberto === bd.dataset.disp ? '' : bd.dataset.disp; desenharResumo(); desenharDisp();
+      if (dispAberto) descerAte($('disp'));
+      return;
+    }
     var b = e.target.closest('.tile'); if (!b) return;
     $('filtro').value = $('filtro').value === b.dataset.f ? 'todos' : b.dataset.f;
     mostrando = POR_PAGINA; desenhar();
+    descerAte(document.querySelector('.tabela'));
   });
+
+  // Depois de tocar num botão do resumo, desliza a tela até a lista (ou o quadro) correspondente.
+  function descerAte(el) {
+    if (!el) return;
+    setTimeout(function () {
+      try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) { el.scrollIntoView(); }
+    }, 60);
+  }
 
   function passaFiltro(p, f) {
     switch (f) {

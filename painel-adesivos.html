@@ -121,9 +121,27 @@
     return '<div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start;">' + out.join('') + '</div>';
   }
 
+  // Datas do pedido (legenda cinza embaixo do nome), igual ao Painel de pedidos de camisa
+  function diasDesde(iso) { var d = new Date(iso); return isNaN(d.getTime()) ? null : Math.floor((Date.now() - d.getTime()) / 86400000); }
+  function datasHtml(p) {
+    var l = [];
+    if (p.created_at) l.push('Pedido: ' + dataHora(p.created_at));
+    if (p.pago_em && (p.status === 'pago' || p.status === 'entregue')) l.push('Pago: ' + dataHora(p.pago_em));
+    if (p.status === 'entregue' && p.entregue_em) l.push('Retirado: ' + dataHora(p.entregue_em));
+    else if (p.status === 'pago' && p.pago_em) {
+      var n = diasDesde(p.pago_em);
+      if (n !== null) l.push('Retirada: pendente · ' + (n === 0 ? 'pago hoje' : n === 1 ? 'pago há 1 dia' : 'pago há ' + n + ' dias'));
+    } else if (p.status === 'pendente' && p.created_at) {
+      var m = diasDesde(p.created_at);
+      if (m !== null && m > 0) l.push('Aguardando Pix há ' + (m === 1 ? '1 dia' : m + ' dias'));
+    }
+    if (!l.length) return '';
+    return '<span style="display: block; margin-top: 6px; font-family: \'Manrope\', sans-serif; font-size: 11.5px; line-height: 1.5; color: var(--g-txt4);">' + l.map(esc).join('<br>') + '</span>';
+  }
+
   function linhaHtml(p) {
     return '<div class="gda-linha">' +
-      '<span style="font-family: \'Manrope\', sans-serif; font-size: 14px; color: var(--g-txt2);">' + esc(p.nome) + '</span>' +
+      '<span style="font-family: \'Manrope\', sans-serif; font-size: 14px; color: var(--g-txt2);">' + esc(p.nome) + datasHtml(p) + '</span>' +
       '<span style="font-family: \'Oswald\', sans-serif; font-weight: 600; font-size: 17px; color: var(--g-am-txt);">' + esc(p.numero_piloto) + '</span>' +
       '<a href="' + waLink(p.whatsapp) + '" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 8px; width: fit-content; font-family: \'Manrope\', sans-serif; font-size: 14px; font-weight: 600; color: var(--g-am-txt);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20l1.4-4.2A8 8 0 1 1 9 18.5L4 20Z"></path></svg>' + esc(p.whatsapp) + '</a>' +
       '<span style="font-family: \'Manrope\', sans-serif; font-size: 13px; color: var(--g-txt3);">' + esc(dataHora(p.created_at)) + '</span>' +
