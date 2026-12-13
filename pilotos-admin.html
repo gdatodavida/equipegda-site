@@ -73,6 +73,7 @@
   .cab-cat{margin-top:4px;}
   .zap-acoes{display:flex;gap:8px;flex-wrap:wrap;}
   .btn-zap{background:#25D366;color:#0b2914;}
+  .resumo .novo-cel{display:none;}
   .tile-sep{grid-column:1/-1;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);margin:4px 0 -4px;}
   /* login */
   .login{max-width:400px;margin:80px auto;background:var(--card);border:1px solid var(--linha);border-radius:20px;padding:32px 28px;display:flex;flex-direction:column;gap:16px;}
@@ -110,10 +111,12 @@
     .col-tel,.col-sang,.col-ades,.col-veic{display:none;}
     .grade{grid-template-columns:1fr;}
     /* Celular: todos os botões do resumo cabem numa tela só (3 por linha, mais compactos) */
-    .resumo{grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px;}
-    .tile{padding:8px 10px;border-radius:11px;}
-    .tile .n{font-size:20px;line-height:1.15;}
-    .tile .l{font-size:10.5px;line-height:1.25;}
+    .resumo{grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:22px;}
+    .tile{padding:10px 11px;border-radius:12px;min-height:var(--tile-h,64px);display:flex;flex-direction:column;justify-content:center;}
+    .tile .n{font-size:24px;line-height:1.15;}
+    .tile .l{font-size:11.5px;line-height:1.25;}
+    .resumo .novo-cel{display:flex;grid-column:1/-1;width:100%;padding:13px;margin-top:4px;font-size:14px;}
+    #btn-novo{display:none;}
     .tile-sep{font-size:10px;margin:2px 0 -3px;}
   }
 </style>
@@ -460,9 +463,12 @@
     }
     $('resumo').innerHTML = tiles.map(tile).join('') +
       '<div class="tile-sep">Veículo</div>' + tilesVeic.map(tile).join('') +
-      '<div class="tile-sep">Números disponíveis por categoria</div>' + ['moto', 'carro', 'ambos'].map(tileDisp).join('');
+      '<div class="tile-sep">Números disponíveis por categoria</div>' + ['moto', 'carro', 'ambos'].map(tileDisp).join('') +
+      '<button type="button" class="btn novo-cel" data-novo>+ Novo piloto</button>';
+    ajustarResumoCelular();
   }
   $('resumo').addEventListener('click', function (e) {
+    if (e.target.closest('[data-novo]')) { $('btn-novo').click(); return; }
     var bd = e.target.closest('[data-disp]');
     if (bd) {
       dispAberto = dispAberto === bd.dataset.disp ? '' : bd.dataset.disp; desenharResumo(); desenharDisp();
@@ -474,6 +480,20 @@
     mostrando = POR_PAGINA; desenhar();
     descerAte(document.querySelector('.tabela'));
   });
+
+  // Celular: os botões do resumo crescem para ocupar a primeira tela inteira.
+  // A busca, o filtro e a lista só aparecem ao deslizar (ou ao tocar num botão).
+  function ajustarResumoCelular() {
+    var r = $('resumo'); if (!r) return;
+    if (window.innerWidth > 760) { r.style.removeProperty('--tile-h'); return; }
+    var topo = r.getBoundingClientRect().top + window.scrollY;
+    var livre = window.innerHeight - topo - 16;           // espaço da 1ª tela abaixo do menu
+    var linhas = 5, seps = r.querySelectorAll('.tile-sep').length;
+    var novo = r.querySelector('.novo-cel'); var hNovo = novo ? novo.offsetHeight + 12 : 0;
+    var h = Math.floor((livre - hNovo - seps * 22 - (linhas - 1) * 8) / linhas);
+    r.style.setProperty('--tile-h', Math.max(60, Math.min(h, 130)) + 'px');
+  }
+  window.addEventListener('resize', ajustarResumoCelular);
 
   // Depois de tocar num botão do resumo, desliza a tela até a lista (ou o quadro) correspondente.
   function descerAte(el) {
