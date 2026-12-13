@@ -478,7 +478,7 @@
     var b = e.target.closest('.tile'); if (!b) return;
     $('filtro').value = $('filtro').value === b.dataset.f ? 'todos' : b.dataset.f;
     mostrando = POR_PAGINA; desenhar();
-    descerAte(document.querySelector('.tabela'));
+    descerAte(document.querySelector('.barra'));
   });
 
   // Celular: os botões do resumo crescem para ocupar a primeira tela inteira.
@@ -499,7 +499,11 @@
   function descerAte(el) {
     if (!el) return;
     setTimeout(function () {
-      try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) { el.scrollIntoView(); }
+      // desconta a barra de atalhos do topo (fica fixa e, no celular, é alta)
+      var barra = document.querySelector('.gda-bar');
+      var fixa = barra ? barra.getBoundingClientRect().height : 0;
+      var alvo = el.getBoundingClientRect().top + window.scrollY - fixa - 10;
+      try { window.scrollTo({ top: Math.max(0, alvo), behavior: 'smooth' }); } catch (err) { window.scrollTo(0, Math.max(0, alvo)); }
     }, 60);
   }
 
