@@ -418,6 +418,77 @@
     return { disponivel: true, numero: proximoNumero, livres: numerosLivres };
   }
 
+  // Estoque de adesivos de numeração (tabela numeros_disponiveis).
+  // Linhas com baixa_em já estão com um piloto: ficam de fora.
+  var estoque = [], estoqueOk = false;
+  var CAT_LABEL = { moto: '🏍 Moto', carro: '🚗 Carro', ambos: '🏍🚗 Moto e carro' };
+  function carregarEstoque() {
+    Promise.resolve(window.gdaSupabase.from('numeros_disponiveis').select('id,num,categoria').is('baixa_em', null).order('num', { ascending: true })).then(function (r) {
+      estoqueOk = !!(r && !r.error);
+      estoque = (estoqueOk && r.data) || [];
+      if (r && r.error) console.error('[GDA] estoque de adesivos:', r.error);
+      render();
+    }, function (err) { estoqueOk = false; estoque = []; console.error('[GDA] estoque de adesivos:', err); render(); });
+  }
+  // Categorias do estoque que valem para o cadastro: a do veículo; sem veículo, as 3.
+  function categoriasDe(c) { return c.veiculo_tipo && CAT_LABEL[c.veiculo_tipo] ? [c.veiculo_tipo] : ['moto', 'carro', 'ambos']; }
+  function estoqueDe(c) {
+    var cats = categoriasDe(c);
+    return estoque.filter(function (d) { return cats.indexOf(d.categoria) > -1; });
+  }
+  function menorEmEstoque(c) {
+    var l = estoqueDe(c); if (!l.length) return null;
+    return l.reduce(function (m, d) { return d.num < m ? d.num : m; }, l[0].num);
+  }
+  // true quando o estoque carregou e o número digitado não está na(s) categoria(s) do cadastro
+  function foraDoEstoque(c, valor) {
+    var v = String(valor || '').trim();
+    if (!estoqueOk || !v || !/^\d+$/.test(v)) return false;
+    var n = parseInt(v, 10);
+    return !estoqueDe(c).some(function (d) { return d.num === n; });
+  }
+  function nomeCategorias(c) {
+    return categoriasDe(c).length > 1 ? 'nenhuma categoria' : (veiculoLabel[c.veiculo_tipo] || c.veiculo_tipo).toLowerCase();
+  }
+  function estoqueHtml(c, valor) {
+    if (!estoqueOk) return '';
+    var cats = categoriasDe(c), sel = String(valor || '').trim();
+    var grupos = cats.map(function (cat) {
+      var nums = estoque.filter(function (d) { return d.categoria === cat; });
+      var botoes = nums.length
+        ? nums.map(function (d) {
+            var ativo = String(d.num) === sel;
+            return '<button type="button" data-estoque-num="' + d.num + '" data-estoque-card="' + c.id + '" style="padding: 6px 12px; border-radius: 999px; border: 1px solid ' + (ativo ? 'var(--g-am)' : 'rgba(var(--g-am-rgb),0.45)') + '; background: ' + (ativo ? 'var(--g-am)' : 'rgba(var(--g-am-rgb),0.12)') + '; color: ' + (ativo ? 'var(--g-on-am)' : 'var(--g-am-txt)') + '; font-family: \'Manrope\', sans-serif; font-weight: 700; font-size: 13px; cursor: pointer;">' + d.num + '</button>';
+          }).join('')
+        : '<span style="font-family: \'Manrope\', sans-serif; font-size: 12px; color: var(--g-txt4);">Nenhum número em estoque.</span>';
+      return '<div style="display: flex; flex-direction: column; gap: 6px;">' +
+          '<span style="font-family: \'Manrope\', sans-serif; font-size: 12px; font-weight: 700; color: var(--g-txt-mute);">' + CAT_LABEL[cat] + ' <span style="font-weight: 500;">(' + nums.length + ' em estoque)</span></span>' +
+          '<div style="display: flex; gap: 6px; flex-wrap: wrap; max-height: 140px; overflow-y: auto;">' + botoes + '</div>' +
+        '</div>';
+    }).join('');
+    return '<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--g-campo); border: 1px solid rgba(var(--g-ink-rgb),0.08);">' +
+        '<span style="font-family: \'Manrope\', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--g-txt-mute);">Adesivos em estoque' + (cats.length > 1 ? ' — sem veículo informado' : '') + '</span>' +
+        grupos +
+      '</div>';
+  }
+  // Atualiza botão "Aprovar" / "Aprovar mesmo assim", aviso e destaque do número escolhido
+  function atualizarEstoqueCard(id) {
+    var c = cadastros.filter(function (x) { return String(x.id) === String(id); })[0]; if (!c) return;
+    var input = document.querySelector('[data-piloto-input="' + id + '"]');
+    var valor = input ? input.value : '';
+    var fora = foraDoEstoque(c, valor);
+    var btn = document.querySelector('[data-acao="aprovar"][data-id="' + id + '"]');
+    if (btn) btn.textContent = fora ? 'Aprovar mesmo assim' : 'Aprovar';
+    var av = document.querySelector('[data-estoque-aviso="' + id + '"]');
+    if (av) { av.style.display = fora ? '' : 'none'; av.textContent = fora ? '⚠ O número ' + String(valor).trim() + ' não está no estoque de adesivos (' + nomeCategorias(c) + '). Dá para aprovar, mas confira se tem o adesivo.' : ''; }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-estoque-card="' + id + '"]'), function (b) {
+      var ativo = b.getAttribute('data-estoque-num') === String(valor).trim();
+      b.style.background = ativo ? 'var(--g-am)' : 'rgba(var(--g-am-rgb),0.12)';
+      b.style.color = ativo ? 'var(--g-on-am)' : 'var(--g-am-txt)';
+      b.style.borderColor = ativo ? 'var(--g-am)' : 'rgba(var(--g-am-rgb),0.45)';
+    });
+  }
+
   function pill(texto) {
     return '<span style="padding: 6px 14px; border-radius: 999px; background: var(--g-campo); border: 1px solid rgba(var(--g-ink-rgb),0.14); font-family: \'Manrope\', sans-serif; font-size: 13px; color: var(--g-txt2);">' + texto + '</span>';
   }
@@ -489,8 +560,12 @@
 
   function cardHtml(c, sugestao, valorPreservado) {
     var st = statusMap[c.status] || statusMap.pendente;
-    var valorSugerido = valorPreservado || (sugestao && sugestao.disponivel ? String(sugestao.numero) : '');
-    var notaSugestao = sugestao && sugestao.disponivel
+    var menorEstoque = c.status === 'pendente' ? menorEmEstoque(c) : null;
+    var valorSugerido = valorPreservado || (menorEstoque != null ? String(menorEstoque) : (sugestao && sugestao.disponivel ? String(sugestao.numero) : ''));
+    var fora = c.status === 'pendente' && foraDoEstoque(c, valorSugerido);
+    var notaSugestao = menorEstoque != null
+      ? 'Sugestão: menor número em estoque' + (categoriasDe(c).length > 1 ? '' : ' (' + veiculoLabel[c.veiculo_tipo].toLowerCase() + ')') + '. Toque num número abaixo para trocar. Se o número já for de alguém, a aprovação é bloqueada.'
+      : sugestao && sugestao.disponivel
       ? 'Sugestão: próximo número da equipe.' + (sugestao.livres && sugestao.livres.length ? ' Números livres para reaproveitar: ' + sugestao.livres.slice(0, 12).join(', ') + '.' : '') + ' Se o número já for de alguém, a aprovação é bloqueada.'
       : 'Não foi possível consultar os números agora — digite o número manualmente.';
     var acoes = c.status === 'pendente'
@@ -500,9 +575,11 @@
             '<input id="piloto-' + c.id + '" data-piloto-input="' + c.id + '" type="text" inputmode="numeric" placeholder="Ex: 113" value="' + escapeHtml(valorSugerido) + '" style="width: 160px; box-sizing: border-box; padding: 11px 14px; border-radius: 10px; border: 1px solid rgba(var(--g-ink-rgb),0.16); background: var(--g-campo); color: var(--g-txt); font-family: \'Manrope\', sans-serif; font-size: 14px;">' +
             '<span data-piloto-nota="' + c.id + '" style="font-family: \'Manrope\', sans-serif; font-style: italic; font-size: 12px; color: var(--g-txt4);">' + notaSugestao + '</span>' +
             '<span data-piloto-error="' + c.id + '" style="display: none; font-family: \'Manrope\', sans-serif; font-size: 12px; color: var(--g-erro3);">Digite o número de piloto antes de aprovar.</span>' +
+            '<span data-estoque-aviso="' + c.id + '" style="' + (fora ? '' : 'display: none; ') + 'font-family: \'Manrope\', sans-serif; font-size: 12px; font-weight: 600; color: var(--g-am-txt);">' + (fora ? '⚠ O número ' + escapeHtml(String(valorSugerido).trim()) + ' não está no estoque de adesivos (' + nomeCategorias(c) + '). Dá para aprovar, mas confira se tem o adesivo.' : '') + '</span>' +
           '</div>' +
+          estoqueHtml(c, valorSugerido) +
           '<div style="display: flex; gap: 12px;">' +
-            '<button data-acao="aprovar" data-id="' + c.id + '" type="button" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 24px; border-radius: 999px; background-color: var(--g-am); color: var(--g-on-am); font-family: \'Manrope\', sans-serif; font-weight: 700; font-size: 14px; border: none;">Aprovar</button>' +
+            '<button data-acao="aprovar" data-id="' + c.id + '" type="button" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 24px; border-radius: 999px; background-color: var(--g-am); color: var(--g-on-am); font-family: \'Manrope\', sans-serif; font-weight: 700; font-size: 14px; border: none;">' + (fora ? 'Aprovar mesmo assim' : 'Aprovar') + '</button>' +
             '<button data-acao="recusar" data-id="' + c.id + '" type="button" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 24px; border-radius: 999px; background: transparent; border: 1px solid rgba(var(--g-ink-rgb),0.16); color: var(--g-txt2); font-family: \'Manrope\', sans-serif; font-weight: 600; font-size: 14px;">Recusar</button>' +
           '</div>' +
         '</div>'
@@ -554,7 +631,8 @@
 
     Array.prototype.slice.call(container.querySelectorAll('[data-piloto-input]')).forEach(function (input) {
       var id = input.getAttribute('data-piloto-input');
-      if (input.value) pilotoValores[id] = input.value;
+      // só guarda o que a pessoa digitou ou escolheu (a sugestão pode mudar quando o estoque carregar)
+      if (input.getAttribute('data-editado')) pilotoValores[id] = input.value;
     });
 
     var daAba = filtroAtual === 'todos' ? cadastros
@@ -624,6 +702,25 @@
       });
     });
 
+    // estoque: tocar num número preenche o campo; digitar confere com o estoque
+    Array.prototype.forEach.call(container.querySelectorAll('[data-estoque-num]'), function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-estoque-card');
+        var input = document.querySelector('[data-piloto-input="' + id + '"]');
+        if (!input) return;
+        input.value = b.getAttribute('data-estoque-num');
+        input.setAttribute('data-editado', '1');
+        pilotoValores[id] = input.value;
+        input.style.borderColor = '';
+        var erroEl = document.querySelector('[data-piloto-error="' + id + '"]'); if (erroEl) erroEl.style.display = 'none';
+        atualizarEstoqueCard(id);
+      });
+    });
+    Array.prototype.forEach.call(container.querySelectorAll('[data-piloto-input]'), function (input) {
+      if (pilotoValores[input.getAttribute('data-piloto-input')]) input.setAttribute('data-editado', '1');
+      input.addEventListener('input', function () { input.setAttribute('data-editado', '1'); atualizarEstoqueCard(input.getAttribute('data-piloto-input')); });
+    });
+
     Array.prototype.slice.call(document.querySelectorAll('.gda-filtro-btn')).forEach(function (b) {
       var ativo = b.getAttribute('data-filtro') === filtroAtual;
       b.style.background = ativo ? 'var(--g-am)' : 'var(--g-campo)';
@@ -640,6 +737,7 @@
       }
       cadastros = cadastros.map(function (c) { return c.id === id ? Object.assign({}, c, { status: novoStatus }) : c; });
       render();
+      carregarEstoque(); // recusar/desfazer pode devolver o número ao estoque
     });
   }
 
@@ -664,6 +762,7 @@
         return;
       }
       carregarClientes(); // atualiza a sugestão do próximo número
+      carregarEstoque();  // o número aprovado sai do estoque
       cadastros = cadastros.map(function (c) { return c.id === id ? Object.assign({}, c, { status: 'aprovado', numero_piloto: numeroPiloto }) : c; });
       render();
 
@@ -852,7 +951,7 @@
         }
         fechar();
         filtroAtual = numero ? 'aprovado' : 'pendente';
-        carregarCadastros(); carregarClientes();
+        carregarCadastros(); carregarClientes(); carregarEstoque();
         aviso('Cadastro de ' + dados.nome + ' salvo' + (numero ? ' e aprovado com o número ' + numero + '.' : ' — está em Pendentes para aprovar.'));
       }).catch(function (x) {
         btn.disabled = false; btn.textContent = 'Salvar cadastro';
@@ -865,6 +964,7 @@
   window.gdaAdmin.exigir(function () {
     carregarCadastros();
     carregarClientes();
+    carregarEstoque();
   });
 })();
 </script>

@@ -384,7 +384,7 @@
 
   // ---------- números disponíveis por categoria ----------
   function carregarDisp() {
-    Promise.resolve(sb.from('numeros_disponiveis').select('id,num,categoria').order('num', { ascending: true })).then(function (r) {
+    Promise.resolve(sb.from('numeros_disponiveis').select('id,num,categoria').is('baixa_em', null).order('num', { ascending: true })).then(function (r) {
       dispOk = !!(r && !r.error);
       disp = (dispOk && r.data) || [];
       desenharResumo(); desenharDisp();
@@ -431,7 +431,7 @@
     if (!nums.length) return erroDisp('Digite um ou mais números que ainda não estão nesta lista.');
     var cat = dispAberto;
     Promise.resolve(sb.from('numeros_disponiveis').insert(nums.map(function (n) { return { num: n, categoria: cat }; })).select('id,num,categoria')).then(function (r) {
-      if (r && r.error) return erroDisp('Não foi possível adicionar: ' + r.error.message);
+      if (r && r.error) return erroDisp(r.error.code === '23505' ? 'Algum desses números já está com um piloto (saiu do estoque). Confira a numeração.' : 'Não foi possível adicionar: ' + r.error.message);
       disp = disp.concat(r.data || []).sort(function (a, b) { return a.num - b.num; });
       desenharResumo(); desenharDisp();
       var c = $('disp-novo'); if (c) c.focus();
