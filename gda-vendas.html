@@ -363,6 +363,7 @@
       <button data-tab="brindes">Brindes</button>
       <button data-tab="receber">A receber<span class="tab-badge" id="tabBadgeReceber" hidden></span></button>
       <button data-tab="clientes">Clientes</button>
+      <button data-tab="entradas">Entradas avulsas</button>
       <button data-tab="despesas">Despesas<span class="tab-badge" id="tabBadgeDespesas" hidden></span></button>
       <button data-tab="margem">Margem de lucro</button>
     </nav>
@@ -373,7 +374,7 @@
   <section id="tab-painel">
     <div class="kpis">
       <div class="kpi accent">
-        <div class="label">Saldo em caixa</div>
+        <div class="label">Faturamento</div>
         <div class="value num" id="kpiCaixa">R$ 0,00</div>
         <div class="sub" id="kpiCaixaSub">recebido − despesas pagas</div>
       </div>
@@ -630,6 +631,76 @@
     </div>
   </section>
 
+  <!-- ENTRADAS AVULSAS -->
+  <section id="tab-entradas" hidden>
+    <div class="tabrow" style="margin-bottom:14px;">
+      <h2 style="font-size:18px;">Entradas avulsas</h2>
+      <div class="row-flex">
+        <button class="btn btn-ghost btn-sm" id="btnCsvEnt" type="button">⬇ Exportar (planilha)</button>
+        <button class="btn btn-primary" id="btnNovaEntrada" type="button">+ Nova entrada</button>
+      </div>
+    </div>
+    <p class="desp-sub" style="margin:-6px 0 14px; font-size:12.5px;">Dinheiro que entrou no caixa sem ser venda de produto: patrocínio, inscrição, adesão, saldo inicial, repasse e ajuste de conciliação. Soma no saldo em caixa, mas não entra em Vendas, Lucro, Ticket médio nem Itens vendidos.</p>
+
+    <div class="card" id="cardEntrada" hidden style="padding:18px; margin-bottom:16px;">
+      <h2 style="font-size:15px; margin-bottom:12px;" id="eFormTitle">Nova entrada</h2>
+      <form id="formEntrada">
+        <div class="form-grid">
+          <div class="field"><label for="eData">Data</label><input type="date" id="eData" required></div>
+          <div class="field"><label for="eTipo">Tipo</label><select id="eTipo"></select><span class="hint" id="eTipoHint"></span></div>
+          <div class="field span2"><label for="eDesc">Descrição</label><input type="text" id="eDesc" placeholder="Ex.: patrocínio da motociata, inscrição do evento, saldo que já estava no PicPay…" required></div>
+          <div class="field"><label for="eOrigem">Origem (quem pagou)</label><input type="text" id="eOrigem" list="eOrigemList" placeholder="Ex.: ATIVAmob, nome do piloto" autocomplete="off"><datalist id="eOrigemList"></datalist></div>
+          <div class="field"><label for="eValor">Valor (R$)</label><input type="text" inputmode="decimal" id="eValor" placeholder="0,00" required><span class="hint" id="eValorHint"></span></div>
+          <div class="field"><label for="eForma">Forma</label><select id="eForma"><option value="pix">Pix</option><option value="dinheiro">Dinheiro</option></select></div>
+          <div class="field"><label for="eConta">Conta (onde o dinheiro está)</label><select id="eConta"><option value="picpay">PicPay</option><option value="mercado_pago">Mercado Pago</option><option value="dinheiro">Dinheiro</option></select></div>
+          <div class="field"><label for="eResp">Lançado por</label><input type="text" id="eResp" placeholder="Seu nome"></div>
+          <div class="field span2">
+            <label for="eComprovante">Comprovante (opcional)</label>
+            <input type="file" id="eComprovante" accept="image/*,.pdf,application/pdf">
+            <span class="hint" id="eComprovanteAtual" hidden></span>
+            <span class="upload-status" id="eComprovanteStatus" hidden></span>
+          </div>
+          <div class="field span2"><label for="eObs">Observação (opcional)</label><input type="text" id="eObs" placeholder="Ex.: referente a 2 inscrições, combinado com a diretoria…"></div>
+        </div>
+        <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-ghost" id="btnCancelEntrada">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvarEntrada">Salvar entrada</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi paid"><div class="label">Total de entradas</div><div class="value num" id="kEntTotal">R$ 0,00</div><div class="sub" id="kEntTotalSub"></div></div>
+      <div class="kpi"><div class="label">Entradas no mês</div><div class="value num" id="kEntMes">R$ 0,00</div><div class="sub" id="kEntMesSub"></div></div>
+      <div class="kpi"><div class="label">Patrocínios</div><div class="value num" id="kEntPatro">R$ 0,00</div><div class="sub" id="kEntPatroSub"></div></div>
+      <div class="kpi"><div class="label">Inscrições e adesões</div><div class="value num" id="kEntInsc">R$ 0,00</div><div class="sub" id="kEntInscSub"></div></div>
+    </div>
+
+    <div class="grid-2 even">
+      <div class="panel"><div class="panel-head"><h2>Por tipo (tudo)</h2></div><div class="panel-body" id="entTipoBars"></div></div>
+      <div class="panel"><div class="panel-head"><h2>Por conta (tudo)</h2></div><div class="panel-body" id="entContaBars"></div></div>
+    </div>
+
+    <div class="panel">
+      <div class="toolbar">
+        <input type="date" id="feDe" title="Data de">
+        <input type="date" id="feAte" title="Data até">
+        <select id="feTipo"></select>
+        <select id="feConta"><option value="">Todas contas</option><option value="picpay">PicPay</option><option value="mercado_pago">Mercado Pago</option><option value="dinheiro">Dinheiro</option></select>
+        <input type="text" id="feBusca" class="grow" placeholder="Buscar na descrição ou origem…">
+        <button class="btn btn-ghost btn-sm" id="btnLimparEnt" type="button">Limpar filtros</button>
+      </div>
+      <div class="table-wrap">
+        <table id="tblEntradas">
+          <thead><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th>Origem</th><th class="num-cell">Valor</th><th>Forma / conta</th><th>Ações</th></tr></thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+      <div class="empty" id="emptyEntradas" hidden></div>
+    </div>
+  </section>
+
   <!-- DESPESAS -->
   <section id="tab-despesas" hidden>
     <div class="tabrow" style="margin-bottom:14px;">
@@ -664,6 +735,7 @@
     </div>
 
     <div class="kpis">
+      <div class="kpi accent"><div class="label">Saldo em caixa</div><div class="value num" id="kSaldo">R$ 0,00</div><div class="sub" id="kSaldoSub">vendas recebidas + entradas avulsas − despesas pagas</div></div>
       <div class="kpi alert"><div class="label">Vencidas</div><div class="value num" id="kVenc">R$ 0,00</div><div class="sub" id="kVencSub"></div></div>
       <div class="kpi"><div class="label">Vence hoje</div><div class="value num" id="kHoje">R$ 0,00</div><div class="sub" id="kHojeSub"></div></div>
       <div class="kpi"><div class="label">Próximos 7 dias</div><div class="value num" id="kSete">R$ 0,00</div><div class="sub" id="kSeteSub"></div></div>
@@ -792,7 +864,7 @@
   // ============================================================
   var API_URL = 'https://script.google.com/macros/s/AKfycbwD_VuIrQK9WusXinCg03e732PUX9jaPRNkOKcCRN181tMh6M8l_La2qq-GPw39t0Hr/exec';
 
-  var state = { products: [], sales: [], movements: [], customers: [], customersError: '', expenses: [] };
+  var state = { products: [], sales: [], movements: [], customers: [], customersError: '', expenses: [], entries: [] };
   var apiOk = false;
 
   var currency = new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL' });
@@ -1128,7 +1200,7 @@
   }
 
   /* ---------- tabs ---------- */
-  var TABS = ['painel','vender','estoque','vendas','brindes','receber','clientes','despesas','margem'];
+  var TABS = ['painel','vender','estoque','vendas','brindes','receber','clientes','entradas','despesas','margem'];
   function setTab(name){
     TABS.forEach(function(t){
       document.getElementById('tab-'+t).hidden = (t!==name);
@@ -1149,7 +1221,7 @@
     var a = allStats();
     var saidas = saidasPagas('', '');
     document.getElementById('kpiCaixa').textContent = fmtMoney(a.totals.caixa - saidas);
-    document.getElementById('kpiCaixaSub').textContent = 'Recebido ' + fmtMoney(a.totals.caixa) + ' − despesas pagas ' + fmtMoney(saidas);
+    document.getElementById('kpiCaixaSub').textContent = 'Vendas recebidas ' + fmtMoney(a.totals.caixa) + ' − despesas pagas ' + fmtMoney(saidas);
     document.getElementById('kpiVendidos').textContent = fmtInt(a.totals.vendidos);
     document.getElementById('kpiEstoque').textContent = fmtInt(a.totals.disponiveis);
     document.getElementById('kpiValorEstoque').textContent = fmtMoney(a.totals.valorEstoque);
@@ -2344,6 +2416,9 @@
   }
 
   function renderDespesas(){
+    var sc=saldoEmCaixa();
+    $('kSaldo').textContent=fmtMoney(sc.valor);
+    $('kSaldoSub').textContent='Vendas '+fmtMoney(sc.vendas)+' + entradas '+fmtMoney(sc.entradas)+' − despesas pagas '+fmtMoney(sc.saidas);
     var t=todayISO(), t7=addDaysISO(t,7), mk=monthKey(t);
     var venc={v:0,n:0}, hoje={v:0,n:0}, sete={v:0,n:0}, pago={v:0,n:0}, aberto=0, previsto=0, byGroup={};
     GROUP_KEYS.forEach(function(k){ byGroup[k]=0; });
@@ -2463,6 +2538,226 @@
     return r;
   }
 
+  /* ---------- ENTRADAS AVULSAS (dinheiro que entra sem ser venda) ----------
+     Ficam na aba "Entries" da planilha (criada pelo Entradas.gs no Apps Script).
+     Somam no saldo em caixa, mas não entram em Vendas, Lucro, Ticket médio nem Itens vendidos. */
+  var TIPOS_ENT = {
+    patrocinio:    { name:'Patrocínio',           color:'var(--good)',       hint:'Empresa ou pessoa que apoiou a equipe ou um evento.' },
+    inscricao:     { name:'Inscrição ou adesão',  color:'var(--g-teal)',     hint:'Inscrição de evento, adesão de membro e parecidos.' },
+    saldo_inicial: { name:'Saldo inicial',        color:'var(--accent-txt)', hint:'Dinheiro que já estava na conta antes de começar a lançar no painel.' },
+    repasse:       { name:'Repasse',              color:'var(--warn)',       hint:'Dinheiro repassado ao caixa do GDA (de outra conta, de um sócio, de uma ação).' },
+    ajuste:        { name:'Ajuste',               color:'var(--ink-soft)',   hint:'Ajuste de conciliação com o saldo real das contas. Aceita valor negativo (ex.: -50,00).' }
+  };
+  var TIPO_KEYS = ['patrocinio','inscricao','saldo_inicial','repasse','ajuste'];
+  var CONTAS_ENT = { picpay:'PicPay', mercado_pago:'Mercado Pago', dinheiro:'Dinheiro' };
+  var FORMAS_ENT = { pix:'Pix', dinheiro:'Dinheiro' };
+  var editingEntryId = null, editingEntryReceipt = '';
+
+  function entAmount(x){ var v = typeof x.amount==='number' ? x.amount : parseDecimal(x.amount); return isNaN(v) ? 0 : v; }
+  function entDay(x){ return dayOf(x.date); }
+  function entTipo(x){ return TIPOS_ENT[x.type] ? x.type : 'ajuste'; }
+  function entradasTotal(de, ate){
+    return state.entries.reduce(function(a,x){
+      var d=entDay(x); return ((!de || d>=de) && (!ate || d<=ate)) ? a+entAmount(x) : a;
+    }, 0);
+  }
+  // Saldo em caixa = vendas recebidas + entradas avulsas − despesas pagas.
+  function saldoEmCaixa(){
+    var a = allStats(), ent = entradasTotal('', ''), saidas = saidasPagas('', '');
+    return { valor: a.totals.caixa + ent - saidas, vendas: a.totals.caixa, entradas: ent, saidas: saidas };
+  }
+
+  $('eTipo').innerHTML = TIPO_KEYS.map(function(k){ return '<option value="'+k+'">'+TIPOS_ENT[k].name+'</option>'; }).join('');
+  $('feTipo').innerHTML = '<option value="">Todos tipos</option>' + $('eTipo').innerHTML;
+  function syncTipoEnt(){
+    var t=$('eTipo').value;
+    $('eTipoHint').textContent = TIPOS_ENT[t].hint;
+    $('eValorHint').textContent = t==='ajuste' ? 'Use sinal de menos para ajuste para baixo (ex.: -50,00).' : '';
+  }
+  // Forma Dinheiro → conta Dinheiro; Pix → PicPay (dá pra trocar depois).
+  $('eForma').addEventListener('change', function(){
+    if(this.value==='dinheiro') $('eConta').value='dinheiro';
+    else if($('eConta').value==='dinheiro') $('eConta').value='picpay';
+  });
+  $('eTipo').addEventListener('change', syncTipoEnt);
+
+  function openEntradaForm(x){
+    editingEntryId = x ? x.id : null;
+    editingEntryReceipt = x ? (x.receipt_url||'') : '';
+    $('cardEntrada').hidden=false;
+    $('eFormTitle').textContent = x ? 'Editar entrada' : 'Nova entrada';
+    $('eData').value = x ? (entDay(x)||todayISO()) : todayISO();
+    $('eTipo').value = x ? entTipo(x) : 'patrocinio';
+    $('eDesc').value = x ? (x.description||'') : '';
+    $('eOrigem').value = x ? (x.origin||'') : '';
+    $('eValor').value = x ? toDecimalStr(entAmount(x)) : '';
+    $('eForma').value = (x && FORMAS_ENT[x.method]) ? x.method : 'pix';
+    $('eConta').value = (x && CONTAS_ENT[x.account]) ? x.account : 'picpay';
+    var saved=''; try{ saved=localStorage.getItem('ce_vendedor')||''; }catch(e){}
+    $('eResp').value = x ? (x.created_by||'') : saved;
+    $('eObs').value = x ? (x.note||'') : '';
+    $('eComprovante').value = '';
+    $('eComprovanteStatus').hidden = true;
+    $('eComprovanteAtual').hidden = !editingEntryReceipt;
+    $('eComprovanteAtual').innerHTML = editingEntryReceipt ? 'Já tem comprovante: <a class="receipt-link" href="'+escapeHtml(editingEntryReceipt)+'" target="_blank" rel="noopener">ver</a>. Escolha outro arquivo só se quiser trocar.' : '';
+    var origens={}; state.entries.forEach(function(y){ var o=String(y.origin||'').trim(); if(o) origens[o]=true; });
+    $('eOrigemList').innerHTML = optList(Object.keys(origens).sort(function(a,b){ return a.localeCompare(b,'pt-BR'); }));
+    syncTipoEnt();
+    $('cardEntrada').scrollIntoView({behavior:'smooth', block:'start'});
+    $('eDesc').focus({preventScroll:true});
+  }
+  function closeEntradaForm(){ $('cardEntrada').hidden=true; editingEntryId=null; editingEntryReceipt=''; }
+  $('btnNovaEntrada').addEventListener('click', function(){ openEntradaForm(null); });
+  $('btnCancelEntrada').addEventListener('click', closeEntradaForm);
+
+  $('eComprovante').addEventListener('change', function(){
+    var f = this.files && this.files[0], st = $('eComprovanteStatus');
+    if(!f){ st.hidden = true; return; }
+    st.hidden = false;
+    if(isPdfFile(f) && f.size > MAX_PDF_BYTES){ st.className='upload-status bad'; st.textContent='PDF muito grande ('+fmtMB(f.size)+'). Envie um print no lugar.'; }
+    else if(!isPdfFile(f) && !isImageFile(f)){ st.className='upload-status bad'; st.textContent='Tipo de arquivo não aceito. Use foto, print ou PDF.'; }
+    else { st.className='upload-status good'; st.textContent='✓ Anexado: '+(f.name||'comprovante'); }
+  });
+
+  $('formEntrada').addEventListener('submit', function(e){
+    e.preventDefault();
+    var tipo=$('eTipo').value, desc=$('eDesc').value.trim(), amount=parseDecimal($('eValor').value);
+    if(!desc){ showToast('Descreva a entrada.', true); return; }
+    if(isNaN(amount) || amount===0){ showToast('Informe um valor válido (ex.: 150,00).', true); return; }
+    if(amount<0 && tipo!=='ajuste'){ showToast('Valor negativo só no tipo Ajuste.', true); return; }
+    var file = $('eComprovante').files && $('eComprovante').files[0];
+    var st = $('eComprovanteStatus');
+    var btn=$('btnSalvarEntrada'); btn.disabled=true; btn.textContent='Salvando…';
+    var editing = !!editingEntryId, id = editingEntryId;
+    uploadReceiptIfAny(file, function(msg){ st.hidden=false; st.className='upload-status'; st.textContent=msg; }).then(function(url){
+      var doc = {
+        date:$('eData').value || todayISO(), type:tipo, description:desc,
+        origin:$('eOrigem').value.trim(), amount:Math.round(amount*100)/100,
+        method:$('eForma').value, account:$('eConta').value,
+        receipt_url: url || editingEntryReceipt || '',
+        note:$('eObs').value.trim(), created_by:$('eResp').value.trim()
+      };
+      if(!editing) doc.id = uid();
+      return (editing ? apiPost('updateEntry', doc, id) : apiPost('addEntry', doc)).then(function(){
+        try{ if(doc.created_by) localStorage.setItem('ce_vendedor', doc.created_by); }catch(err){}
+        showToast(editing ? 'Entrada atualizada.' : 'Entrada lançada.');
+        closeEntradaForm();
+        return refreshAll(false);
+      });
+    }).catch(function(err){
+      st.hidden=false; st.className='upload-status bad'; st.textContent=err.message;
+      showToast('Não foi possível salvar a entrada ('+err.message+').', true);
+    }).then(function(){ btn.disabled=false; btn.textContent='Salvar entrada'; });
+  });
+
+  function filteredEntries(){
+    var de=$('feDe').value, ate=$('feAte').value, t=$('feTipo').value, c=$('feConta').value,
+        busca=$('feBusca').value.trim().toLowerCase();
+    return state.entries.filter(function(x){
+      var d=entDay(x);
+      if(de && d<de) return false;
+      if(ate && d>ate) return false;
+      if(t && entTipo(x)!==t) return false;
+      if(c && x.account!==c) return false;
+      if(busca && (String(x.description||'')+' '+String(x.origin||'')+' '+String(x.note||'')).toLowerCase().indexOf(busca)<0) return false;
+      return true;
+    }).sort(function(a,b){ return entDay(b).localeCompare(entDay(a)) || String(b.created_at||'').localeCompare(String(a.created_at||'')); });
+  }
+
+  function barsHtml(keys, names, colors, vals){
+    var max=0; keys.forEach(function(k){ if(Math.abs(vals[k])>max) max=Math.abs(vals[k]); });
+    return keys.map(function(k){
+      var w = max>0 ? Math.round(Math.abs(vals[k])/max*100) : 0;
+      return '<div class="grp-row"><div class="grp-top"><span>'+names[k]+'</span><b>'+fmtMoney(vals[k])+'</b></div>'+
+        '<div class="grp-track"><div class="grp-fill" style="width:'+w+'%; background:'+colors[k]+';"></div></div></div>';
+    }).join('');
+  }
+
+  function renderEntradas(){
+    var mk=monthKey(todayISO()), tot={v:0,n:0}, mes={v:0,n:0}, porTipo={}, porTipoN={}, porConta={picpay:0, mercado_pago:0, dinheiro:0};
+    TIPO_KEYS.forEach(function(k){ porTipo[k]=0; porTipoN[k]=0; });
+    state.entries.forEach(function(x){
+      var a=entAmount(x), t=entTipo(x);
+      tot.v+=a; tot.n++;
+      if(monthKey(entDay(x))===mk){ mes.v+=a; mes.n++; }
+      porTipo[t]+=a; porTipoN[t]++;
+      if(porConta[x.account]!==undefined) porConta[x.account]+=a;
+    });
+    $('kEntTotal').textContent=fmtMoney(tot.v); $('kEntTotalSub').textContent=fmtInt(tot.n)+' lançamento(s)';
+    $('kEntMes').textContent=fmtMoney(mes.v); $('kEntMesSub').textContent=fmtInt(mes.n)+' neste mês';
+    $('kEntPatro').textContent=fmtMoney(porTipo.patrocinio); $('kEntPatroSub').textContent=fmtInt(porTipoN.patrocinio)+' lançamento(s)';
+    $('kEntInsc').textContent=fmtMoney(porTipo.inscricao); $('kEntInscSub').textContent=fmtInt(porTipoN.inscricao)+' lançamento(s)';
+
+    var nomesT={}, coresT={}; TIPO_KEYS.forEach(function(k){ nomesT[k]=TIPOS_ENT[k].name; coresT[k]=TIPOS_ENT[k].color; });
+    $('entTipoBars').innerHTML = barsHtml(TIPO_KEYS, nomesT, coresT, porTipo);
+    $('entContaBars').innerHTML = barsHtml(['picpay','mercado_pago','dinheiro'], CONTAS_ENT,
+      { picpay:'var(--good)', mercado_pago:'var(--g-teal)', dinheiro:'var(--warn)' }, porConta) +
+      '<p class="desp-sub" style="margin:6px 16px 12px;">Só as entradas avulsas. As vendas ainda não guardam em qual conta o dinheiro caiu.</p>';
+
+    var rows=filteredEntries();
+    $('emptyEntradas').hidden = rows.length>0;
+    $('emptyEntradas').innerHTML = state.entries.length ? '<b>Nenhuma entrada encontrada</b>Ajuste os filtros.' : '<b>Nenhuma entrada lançada</b>Use “+ Nova entrada” para registrar patrocínio, inscrição, saldo inicial etc.';
+    document.querySelector('#tblEntradas tbody').innerHTML = rows.map(function(x){
+      var t=TIPOS_ENT[entTipo(x)], id=escapeHtml(x.id), a=entAmount(x);
+      return '<tr>'+
+        '<td class="num" style="font-size:12.5px; white-space:nowrap;">'+fmtDateBR(entDay(x))+'</td>'+
+        '<td>'+escapeHtml(x.description)+(x.note?'<div class="desp-sub">'+escapeHtml(x.note)+'</div>':'')+
+          (x.receipt_url?' <a class="receipt-link" href="'+escapeHtml(x.receipt_url)+'" target="_blank" rel="noopener">comprovante</a>':'')+'</td>'+
+        '<td><span class="pill-group" style="background:color-mix(in srgb, '+t.color+' 16%, transparent); color:'+t.color+';">'+t.name+'</span></td>'+
+        '<td>'+escapeHtml(x.origin||'—')+'</td>'+
+        '<td class="num-cell"'+(a<0?' style="color:var(--bad);"':'')+'>'+fmtMoney(a)+'</td>'+
+        '<td>'+(FORMAS_ENT[x.method]||'—')+'<div class="desp-sub">'+(CONTAS_ENT[x.account]||'')+'</div></td>'+
+        '<td><div class="row-flex">'+
+          '<button class="btn btn-ghost btn-sm eEdit" data-id="'+id+'">Editar</button>'+
+          '<button class="btn btn-ghost btn-sm eDel" data-id="'+id+'">Excluir</button>'+
+        '</div></td>'+
+        '</tr>';
+    }).join('');
+    var soma=rows.reduce(function(a,x){ return a+entAmount(x); },0);
+    document.querySelector('#tblEntradas tfoot').innerHTML = rows.length ?
+      '<tr class="footfoot"><td colspan="4">Total ('+fmtInt(rows.length)+' lançamento(s))</td><td class="num-cell">'+fmtMoney(soma)+'</td><td colspan="2"></td></tr>' : '';
+  }
+
+  ['feDe','feAte','feTipo','feConta'].forEach(function(id){ $(id).addEventListener('change', renderEntradas); });
+  $('feBusca').addEventListener('input', renderEntradas);
+  $('btnLimparEnt').addEventListener('click', function(){
+    ['feDe','feAte','feTipo','feConta','feBusca'].forEach(function(id){ $(id).value=''; });
+    renderEntradas();
+  });
+
+  document.querySelector('#tblEntradas tbody').addEventListener('click', function(e){
+    var b=e.target.closest('button[data-id]'); if(!b) return;
+    var id=b.getAttribute('data-id');
+    var x=state.entries.find(function(y){ return String(y.id)===id; }); if(!x) return;
+    if(b.classList.contains('eEdit')){ openEntradaForm(x); return; }
+    if(b.classList.contains('eDel')){
+      if(b.dataset.confirm==='1'){
+        b.disabled=true;
+        apiPost('deleteEntry', null, id).then(function(){ showToast('Entrada excluída.'); return refreshAll(false); })
+          .catch(function(err){ b.disabled=false; showToast('Erro ao excluir entrada ('+err.message+').', true); });
+      } else {
+        b.dataset.confirm='1'; b.textContent='Confirmar exclusão';
+        setTimeout(function(){ b.dataset.confirm='0'; b.textContent='Excluir'; }, 3000);
+      }
+    }
+  });
+
+  $('btnCsvEnt').addEventListener('click', function(){
+    function q(t){ return '"'+String(t==null?'':t).replace(/"/g,'""')+'"'; }
+    var linhas=[['Data','Descrição','Tipo','Origem','Valor','Forma','Conta','Comprovante','Observação','Lançado por']];
+    filteredEntries().forEach(function(x){
+      linhas.push([fmtDateBR(entDay(x)), q(x.description), q(TIPOS_ENT[entTipo(x)].name), q(x.origin), toDecimalStr(entAmount(x)),
+        FORMAS_ENT[x.method]||'', CONTAS_ENT[x.account]||'', q(x.receipt_url), q(x.note), q(x.created_by)]);
+    });
+    var csv = '\ufeff' + linhas.map(function(l){ return l.join(';'); }).join('\r\n');
+    var blob = new Blob([csv], { type:'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'entradas-gda-' + todayISO() + '.csv';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  });
+
   /* ---------- histórico de custo ----------
      Vendas lançadas fora deste painel (pedidos do site) chegam sem unit_cost.
      Aqui elas recebem o custo atual do produto, até 15 por atualização, para
@@ -2496,6 +2791,7 @@
     renderBrindes();
     renderReceber();
     renderClientes();
+    renderEntradas();
     renderDespesas();
     renderMargem();
     var sel = document.getElementById('vProduto');
@@ -2523,6 +2819,7 @@
       state.sales = res.sales || [];
       state.movements = res.movements || [];
       state.expenses = res.expenses || [];
+      state.entries = res.entries || [];
       planilhaClientes = res.customers || [];
       planilhaErro = res.customers_error || '';
       montarClientes();
