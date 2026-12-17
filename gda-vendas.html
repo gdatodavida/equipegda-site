@@ -376,7 +376,7 @@
       <div class="kpi accent">
         <div class="label">Faturamento</div>
         <div class="value num" id="kpiCaixa">R$ 0,00</div>
-        <div class="sub" id="kpiCaixaSub">recebido − despesas pagas</div>
+        <div class="sub" id="kpiCaixaSub">total recebido em vendas</div>
       </div>
       <div class="kpi">
         <div class="label">Itens vendidos</div>
@@ -1219,9 +1219,8 @@
   /* ---------- render: PAINEL ---------- */
   function renderPainel(){
     var a = allStats();
-    var saidas = saidasPagas('', '');
-    document.getElementById('kpiCaixa').textContent = fmtMoney(a.totals.caixa - saidas);
-    document.getElementById('kpiCaixaSub').textContent = 'Vendas recebidas ' + fmtMoney(a.totals.caixa) + ' − despesas pagas ' + fmtMoney(saidas);
+    document.getElementById('kpiCaixa').textContent = fmtMoney(a.totals.caixa);
+    document.getElementById('kpiCaixaSub').textContent = 'total recebido em vendas';
     document.getElementById('kpiVendidos').textContent = fmtInt(a.totals.vendidos);
     document.getElementById('kpiEstoque').textContent = fmtInt(a.totals.disponiveis);
     document.getElementById('kpiValorEstoque').textContent = fmtMoney(a.totals.valorEstoque);
