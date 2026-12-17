@@ -318,6 +318,18 @@
     nav.tabs button .tab-badge{ margin-left:4px; }
     .cta-vender{ justify-content:center; }
   }
+  /* Cards clicáveis do Painel + lista de produtos disponíveis */
+  .kpi-click{ cursor:pointer; transition:border-color .15s, transform .15s; }
+  .kpi-click:hover, .kpi-click:focus-visible{ border-color:var(--accent); outline:none; }
+  .kpi-click:active{ transform:scale(.98); }
+  .kpi-open{ float:right; font-size:16px; line-height:12px; color:var(--accent-txt); }
+  .disp-overlay{ position:fixed; inset:0; z-index:90; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; }
+  .disp-card{ width:100%; max-width:520px; max-height:86vh; display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius); box-shadow:var(--shadow); }
+  .disp-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; border-bottom:1px solid var(--border-soft); }
+  .disp-head h2{ font-size:16px; }
+  .disp-close{ background:none; border:none; color:var(--ink-soft); font-size:24px; line-height:1; cursor:pointer; padding:0 4px; }
+  .disp-body{ overflow:auto; }
+  .disp-body table{ width:100%; }
   [hidden]{ display:none !important; }
 </style>
 <link rel="stylesheet" href="/css/gda-admin.css">
@@ -325,6 +337,20 @@
 </head>
 <body>
 <div id="gda-admin-bar" data-pagina="vendas"></div>
+
+<div class="disp-overlay" id="dispOverlay" hidden>
+  <div class="disp-card" role="dialog" aria-modal="true" aria-labelledby="dispTitle">
+    <div class="disp-head"><h2 id="dispTitle">Produtos disponíveis</h2><button type="button" class="disp-close" id="dispClose" aria-label="Fechar">×</button></div>
+    <div class="disp-body">
+      <table id="tblDisponiveis">
+        <thead><tr><th>Produto</th><th class="num-cell">Disponível</th><th class="num-cell">Valor de venda</th></tr></thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+      <div class="empty" id="emptyDisponiveis" hidden><b>Nenhum produto disponível</b>Todo o estoque ativo está zerado.</div>
+    </div>
+  </div>
+</div>
 
 <div class="setup-overlay" id="setupOverlay" hidden>
   <div class="setup-card">
@@ -383,8 +409,8 @@
         <div class="value num" id="kpiVendidos">0</div>
         <div class="sub" id="kpiVendidosSub">unidades</div>
       </div>
-      <div class="kpi">
-        <div class="label">Itens em estoque</div>
+      <div class="kpi kpi-click" id="kpiEstoqueBox" role="button" tabindex="0" title="Ver a lista de produtos disponíveis">
+        <div class="label">Itens em estoque <span class="kpi-open">›</span></div>
         <div class="value num" id="kpiEstoque">0</div>
         <div class="sub" id="kpiEstoqueSub">disponíveis p/ venda</div>
       </div>
@@ -393,8 +419,8 @@
         <div class="value num" id="kpiLucro">R$ 0,00</div>
         <div class="sub" id="kpiLucroSub">sobre as vendas</div>
       </div>
-      <div class="kpi">
-        <div class="label">Valor em estoque</div>
+      <div class="kpi kpi-click" id="kpiValorEstoqueBox" role="button" tabindex="0" title="Ver a lista de produtos disponíveis">
+        <div class="label">Valor em estoque <span class="kpi-open">›</span></div>
         <div class="value num" id="kpiValorEstoque">R$ 0,00</div>
         <div class="sub" id="kpiValorEstoqueSub">a preço de venda</div>
       </div>
@@ -1215,6 +1241,31 @@
     setTab(btn.getAttribute('data-tab'));
   });
   document.getElementById('ctaVender').addEventListener('click', function(){ setTab('vender'); });
+
+  /* ---------- lista de produtos disponíveis (cards Itens/Valor em estoque) ---------- */
+  function abrirDisponiveis(){
+    var itens = allStats().list.filter(function(x){ return x.p.active!==false && x.st.available>0; })
+      .sort(function(a,b){ return String(a.p.name).localeCompare(String(b.p.name),'pt-BR'); });
+    var qtd=0, valor=0;
+    document.querySelector('#tblDisponiveis tbody').innerHTML = itens.map(function(x){
+      qtd += x.st.available; valor += x.st.stockValue;
+      return '<tr><td>'+escapeHtml(x.p.name)+'</td><td class="num-cell">'+fmtInt(x.st.available)+'</td><td class="num-cell">'+fmtMoney(x.p.price)+'</td></tr>';
+    }).join('');
+    document.querySelector('#tblDisponiveis tfoot').innerHTML = itens.length ?
+      '<tr class="footfoot"><td>Total ('+fmtInt(itens.length)+' produto(s))</td><td class="num-cell">'+fmtInt(qtd)+'</td><td class="num-cell">'+fmtMoney(valor)+'</td></tr>' : '';
+    document.getElementById('emptyDisponiveis').hidden = itens.length>0;
+    document.getElementById('dispOverlay').hidden = false;
+    document.getElementById('dispClose').focus({preventScroll:true});
+  }
+  function fecharDisponiveis(){ document.getElementById('dispOverlay').hidden = true; }
+  ['kpiEstoqueBox','kpiValorEstoqueBox'].forEach(function(id){
+    var el = document.getElementById(id);
+    el.addEventListener('click', abrirDisponiveis);
+    el.addEventListener('keydown', function(e){ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); abrirDisponiveis(); } });
+  });
+  document.getElementById('dispClose').addEventListener('click', fecharDisponiveis);
+  document.getElementById('dispOverlay').addEventListener('click', function(e){ if(e.target===this) fecharDisponiveis(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') fecharDisponiveis(); });
 
   /* ---------- render: PAINEL ---------- */
   function renderPainel(){
