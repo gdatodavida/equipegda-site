@@ -170,13 +170,15 @@
         <div style="width: 56px; height: 56px; border-radius: 999px; background: rgba(255,219,0,0.12); border: 1.5px solid #FFDB00; display: flex; align-items: center; justify-content: center;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFDB00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div>
         <h2 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 24px; color: #F5F1EA;">Pagamento confirmado!</h2>
         <p id="pago-texto" style="margin: 0; font-family: 'Manrope', sans-serif; font-size: 15px; line-height: 1.6; color: #D8D2C7;">Seu adesivo de reposição está pedido.</p>
+        <div id="pago-estoque" style="width: 100%; display: flex; flex-direction: column; gap: 8px;"></div>
         <div style="width: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; background: rgba(255,219,0,0.08); border: 1.5px solid #FFDB00; border-radius: 16px;">
-          <span style="font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 18px; line-height: 1.3; color: #F5F1EA;">Agende agora a retirada do seu adesivo</span>
-          <span style="font-family: 'Manrope', sans-serif; font-size: 14px; line-height: 1.5; color: #D8D2C7;">Fale com o nosso suporte no WhatsApp para combinar o local e o horário.</span>
+          <span id="retirada-titulo" style="font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 18px; line-height: 1.3; color: #F5F1EA;">Agende agora a retirada do seu adesivo</span>
+          <span id="retirada-texto" style="font-family: 'Manrope', sans-serif; font-size: 14px; line-height: 1.5; color: #D8D2C7;">Fale com o nosso suporte no WhatsApp para combinar o local e o horário.</span>
           <a id="btn-retirada" href="https://wa.me/557331914501" target="_blank" rel="noopener" style="width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 22px; border-radius: 999px; background: #FFDB00; color: #14110F; font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 16px;">Falar com o suporte no WhatsApp →</a>
           <span style="font-family: 'Manrope', sans-serif; font-size: 12px; color: #A89C8E;">(73) 3191-4501</span>
         </div>
-        <a href="/" style="display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: 999px; background: transparent; border: 1px solid rgba(245,241,234,0.16); color: #D8D2C7; font-family: 'Manrope', sans-serif; font-weight: 600; font-size: 14px;">Voltar ao portal</a>
+        <a id="btn-grupos" href="membros.html#tela-grupos" style="display: none; width: 100%; box-sizing: border-box; align-items: center; justify-content: center; padding: 14px 22px; border-radius: 999px; background: transparent; border: 1.5px solid #7FD99A; color: #7FD99A; font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 15px;"></a>
+        <a id="pago-voltar" href="/" style="display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: 999px; background: transparent; border: 1px solid rgba(245,241,234,0.16); color: #D8D2C7; font-family: 'Manrope', sans-serif; font-weight: 600; font-size: 14px;">Voltar ao portal</a>
       </div>
     </section>
   </div>
@@ -410,11 +412,50 @@
     scrollToTop();
   }
 
+  // Estoque: o adesivo deste número está em mãos? (lista de números disponíveis do /admin)
+  function estoqueDoNumero(num) {
+    if (!window.gdaSupabase) return Promise.resolve(null);
+    return Promise.resolve(window.gdaSupabase.rpc('estoque_adesivo', { p_num: parseInt(num, 10) })).then(function (r) {
+      return r && !r.error && r.data ? r.data : null;
+    }, function () { return null; });
+  }
+  function linhaEstoque(ok, texto) {
+    return '<div style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; text-align: left; font-family: \'Manrope\', sans-serif; font-size: 14px; line-height: 1.5; background: ' + (ok ? 'rgba(127,217,154,0.10)' : 'rgba(245,241,234,0.05)') + '; border: 1px solid ' + (ok ? 'rgba(127,217,154,0.40)' : 'rgba(245,241,234,0.14)') + '; color: ' + (ok ? '#7FD99A' : '#D8D2C7') + ';">' + texto + '</div>';
+  }
+  function mostrarEstoquePago(num, pedido, est) {
+    var cats = ['moto', 'carro'].filter(function (k) { return pedido[k] > 0; });
+    var prontos = [], producao = [];
+    cats.forEach(function (k) { (est && est[k] ? prontos : producao).push(k); });
+    var nomeCat = function (k) { return k === 'moto' ? 'moto' : 'carro'; };
+    document.getElementById('pago-estoque').innerHTML =
+      prontos.map(function (k) { return linhaEstoque(true, '✓ <span><strong>Adesivo de ' + nomeCat(k) + ' Nº ' + num + ': pronto para retirada.</strong> Já está com a gente.</span>'); }).join('') +
+      producao.map(function (k) { return linhaEstoque(false, '⏳ <span><strong>Adesivo de ' + nomeCat(k) + ' Nº ' + num + ': aguardando produção.</strong> Assim que ficar pronto, a gente te chama no WhatsApp para retirar.</span>'); }).join('');
+    var situacao = (prontos.length ? '\nPronto para retirada: adesivo de ' + prontos.map(nomeCat).join(' e ') : '') +
+      (producao.length ? '\nAguardando produção: adesivo de ' + producao.map(nomeCat).join(' e ') : '');
+    if (prontos.length) {
+      document.getElementById('retirada-titulo').textContent = producao.length ? 'Agende a retirada do que já está pronto' : 'Agende agora a retirada do seu adesivo';
+      document.getElementById('retirada-texto').textContent = 'Fale com o nosso suporte no WhatsApp para combinar o local e o horário.';
+      document.getElementById('btn-retirada').textContent = 'Combinar retirada no WhatsApp →';
+    } else {
+      document.getElementById('retirada-titulo').textContent = 'Seu adesivo vai para produção';
+      document.getElementById('retirada-texto').textContent = 'Não precisa fazer nada agora: avisamos no WhatsApp quando ficar pronto. Se quiser, fale com o suporte.';
+      document.getElementById('btn-retirada').textContent = 'Falar com o suporte no WhatsApp →';
+    }
+    document.getElementById('btn-retirada').href = linkSuporte(
+      'Olá! Acabei de pagar meu pedido de Adesivo de Identificação Oficial GDA de REPOSIÇÃO (Pix confirmado automaticamente).\n\n' + dadosTexto() + situacao +
+      (prontos.length ? '\n\nQuero combinar onde e quando retirar.' : '\n\nFico aguardando o aviso de que ficou pronto.'));
+  }
+
   function irParaPago() {
     var num = numeroAtual();
+    var pedido = { moto: qtd.moto, carro: qtd.carro };
     document.getElementById('pago-texto').textContent = 'Seu pedido (' + itensTexto() + ', Piloto ' + num + ') está pago e registrado.';
-    document.getElementById('btn-retirada').href = linkSuporte(
-      'Olá! Acabei de pagar meu pedido de Adesivo de Identificação Oficial GDA de REPOSIÇÃO (Pix confirmado automaticamente).\n\n' + dadosTexto() + '\n\nQuero combinar onde e quando retirar.');
+    mostrarEstoquePago(num, pedido, null);
+    estoqueDoNumero(num).then(function (est) { mostrarEstoquePago(num, pedido, est); });
+    var g = document.getElementById('btn-grupos');
+    var catGrupo = pedido.carro && pedido.moto ? 'moto e de carro' : pedido.carro ? 'carro' : 'moto';
+    g.textContent = 'Entrar nos grupos de ' + catGrupo + ' →';
+    g.style.display = 'flex';
     document.getElementById('screen-2').style.display = 'none';
     document.getElementById('screen-3').style.display = '';
     document.getElementById('header-voltar').style.display = 'none';
@@ -482,6 +523,12 @@
   // Preenche os dados, confere o piloto e já abre a etapa do pedido com as quantidades.
   (function preencherPeloLink() {
     var q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+    if (q.get('volta') === 'membros') {
+      var hv = document.getElementById('header-voltar');
+      hv.href = 'membros.html'; hv.textContent = '← Voltar à Área de Membros';
+      var pv = document.getElementById('pago-voltar');
+      pv.href = 'membros.html'; pv.textContent = 'Voltar à Área de Membros';
+    }
     var nome = (q.get('nome') || '').trim(), num = (q.get('num') || '').replace(/\D/g, '').slice(0, 6), wa = q.get('wa') || '';
     if (!nome || !num) return;
     var elNome = document.getElementById('ad-nome'), elNum = document.getElementById('ad-numero'), elWa = document.getElementById('ad-wa');

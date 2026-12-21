@@ -71,6 +71,29 @@
   .compra .acoes{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
   .tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;}
   .tag-ok{background:rgba(127,217,154,.14);color:var(--ok);} .tag-am{background:rgba(255,219,0,.14);color:var(--am);} .tag-cz{background:rgba(245,241,234,.08);color:var(--txt3);}
+  /* sugestão de adesivo (moto/carro) */
+  .sug{position:relative;display:flex;flex-direction:column;gap:12px;padding:18px 18px;border-radius:18px;background:linear-gradient(135deg,rgba(255,219,0,.14),rgba(255,219,0,.03));border:1.5px solid rgba(255,219,0,.55);}
+  .sug .sug-k{font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--am);}
+  .sug h3{margin:0;font-family:'Oswald',sans-serif;font-weight:600;font-size:21px;line-height:1.2;}
+  .sug p{margin:0;font-size:14px;line-height:1.55;color:var(--txt2);}
+  .sug .precos{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+  .sug .de{font-size:13px;color:var(--txt4);text-decoration:line-through;}
+  .sug .por{font-family:'Oswald',sans-serif;font-weight:700;font-size:26px;color:var(--am);line-height:1;}
+  .sug .selo{padding:3px 10px;border-radius:999px;background:var(--am);color:#14110F;font-size:11.5px;font-weight:800;}
+  .sug .estq{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgba(20,17,15,.55);font-size:13px;line-height:1.5;color:var(--txt2);}
+  .sug .estq.ok{color:var(--ok);}
+  .sug .acoes{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .sug .acoes .btn{flex:1;min-width:200px;}
+  .sug.status{background:var(--card);border-color:rgba(127,217,154,.45);}
+  .sug.status .sug-k{color:var(--ok);}
+  .a-grupos{--c:127,217,154;}
+  .grupo{display:flex;flex-direction:column;gap:12px;padding:16px 18px;background:var(--campo);border-radius:14px;}
+  .grupo .g-nome{font-family:'Oswald',sans-serif;font-size:18px;font-weight:600;}
+  .grupo ul{margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--txt2);}
+  .grupo .ver{align-self:flex-start;background:none;border:none;padding:0;color:var(--am);font-weight:700;font-size:13px;}
+  .grupo .ok-regra{flex-direction:row;align-items:flex-start;gap:10px;font-size:13px;font-weight:600;color:var(--txt2);}
+  .grupo .ok-regra input{width:20px;height:20px;flex:none;margin:0;accent-color:#FFDB00;}
+  .grupo a.btn[aria-disabled="true"]{opacity:.4;pointer-events:none;}
   @media (max-width:560px){ .grade{grid-template-columns:1fr;} .topo h1{font-size:28px;} }
 </style>
 </head>
@@ -144,6 +167,7 @@
   <!-- DADOS -->
   <!-- PAINEL DO MEMBRO -->
   <div id="tela-home" hidden>
+    <div class="areas" id="sug-home" style="margin-bottom:12px;" hidden></div>
     <nav class="areas" aria-label="Opções da Área de Membros">
       <button type="button" class="area a-dados" data-ir="tela-dados">
         <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg></span>
@@ -160,6 +184,11 @@
         <span><span class="nome">Minhas compras GDA</span><span class="desc">Histórico e opção de repetir compras</span></span>
         <span class="seta">›</span>
       </button>
+      <button type="button" class="area a-grupos" data-ir="tela-grupos" id="btn-area-grupos" hidden>
+        <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"></circle><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"></path><circle cx="17" cy="9" r="2.6"></circle><path d="M16 14.6c2.8.2 5 2.1 5 5.4"></path></svg></span>
+        <span><span class="nome">Grupos GDA</span><span class="desc" id="desc-area-grupos">Links dos grupos de WhatsApp da equipe</span></span>
+        <span class="seta">›</span>
+      </button>
     </nav>
   </div>
 
@@ -170,6 +199,16 @@
       <div class="secao">Em breve</div>
       <h2>Parcerias GDA</h2>
       <span class="dica" style="font-size:14px;">Estamos preparando descontos e vantagens com parceiros para os membros da equipe. Assim que estiver pronto, aparece aqui.</span>
+    </div>
+  </div>
+
+  <!-- GRUPOS -->
+  <div id="tela-grupos" hidden>
+    <div class="voltar"><button type="button" data-ir="tela-home">‹ Voltar ao painel</button></div>
+    <div class="card">
+      <h2>Grupos GDA</h2>
+      <span class="dica" id="grupos-status">Os grupos aparecem conforme os seus adesivos (moto, carro ou os dois). Leia e concorde com as regras para liberar a entrada.</span>
+      <div id="grupos-lista" style="display:flex;flex-direction:column;gap:12px;"></div>
     </div>
   </div>
 
@@ -257,6 +296,7 @@
           <option value="moto">Moto</option><option value="carro">Carro</option><option value="ambos">Moto e carro</option>
         </select>
       </label>
+      <div id="sug-veiculo" hidden></div>
       <div id="bloco-moto" style="display:flex;flex-direction:column;gap:14px;">
         <label>A moto é
           <select id="f-moto"><option value="">Não informado</option><option value="própria">Própria</option><option value="alugada">Alugada</option></select>
@@ -292,8 +332,8 @@
   var SUPORTE = '557331914501';
   var DOMINIO_MEMBRO = '@membros.equipegda.com.br';
   var $ = function (id) { return document.getElementById(id); };
-  var TELAS = ['tela-convite', 'tela-convite-ruim', 'tela-login', 'tela-pedido', 'tela-pedido-ok', 'tela-home', 'tela-dados', 'tela-parcerias', 'tela-compras'];
-  var TELAS_LOGADO = ['tela-home', 'tela-dados', 'tela-parcerias', 'tela-compras'];
+  var TELAS = ['tela-convite', 'tela-convite-ruim', 'tela-login', 'tela-pedido', 'tela-pedido-ok', 'tela-home', 'tela-dados', 'tela-parcerias', 'tela-compras', 'tela-grupos'];
+  var TELAS_LOGADO = ['tela-home', 'tela-dados', 'tela-parcerias', 'tela-compras', 'tela-grupos'];
   var CAMPOS_TEXTO = ['telefone', 'apelido', 'email', 'tipo_sanguineo',
     'contato_emergencia_1_nome', 'contato_emergencia_1_parentesco', 'contato_emergencia_1_whatsapp',
     'contato_emergencia_2_nome', 'contato_emergencia_2_parentesco', 'contato_emergencia_2_whatsapp',
@@ -345,7 +385,7 @@
     $('bloco-moto').hidden = !(v === 'moto' || v === 'ambos');
     $('bloco-carro').hidden = !(v === 'carro' || v === 'ambos');
   }
-  $('f-veiculo_tipo').addEventListener('change', blocosVeiculo);
+  $('f-veiculo_tipo').addEventListener('change', function () { blocosVeiculo(); desenharSugVeiculo(); });
   TELEFONES.forEach(function (k) {
     $('f-' + k).addEventListener('input', function (e) { var f = fmtTel(e.target.value); if (e.target.value !== f) e.target.value = f; });
   });
@@ -485,6 +525,7 @@
       var d = r && !r.error && (Array.isArray(r.data) ? r.data[0] : r.data);
       if (!d) { sb.auth.signOut(); erroEm('lg-erro', 'Não encontramos sua ficha. Fale com o suporte.'); mostrar('tela-login'); return; }
       preencher(d);
+      carregarAdesivos();
       scrollTopo();
       abrirTela(TELAS_LOGADO.indexOf(location.hash.slice(1)) > -1 ? location.hash.slice(1) : 'tela-home', true);
     });
@@ -575,7 +616,7 @@
         var erroTel2 = r3 && r3.error;
         Promise.resolve(sb.rpc('meus_dados')).then(function (r2) {
           var d = r2 && !r2.error && (Array.isArray(r2.data) ? r2.data[0] : r2.data);
-          if (d) { preencher(d); textoTopo('tela-dados'); }
+          if (d) { preencher(d); textoTopo('tela-dados'); desenharSugestoes(); }
           if (erroTel2) { $('f-telefone_2').value = fmtTel(tel2); erroEm('dados-erro', 'Seus dados foram salvos, mas não deu para salvar o WhatsApp 2. Tente de novo.'); return; }
           $('salvo').hidden = false;
         });
@@ -591,7 +632,8 @@
       'tela-home': ['Olá' + (nome ? ', ' + nome : '') + '!', 'Esta é a sua Área de Membros. Escolha o que você quer fazer.'],
       'tela-dados': ['Atualizar meus dados', 'Confira seus dados e atualize o que mudou. Toque em “Salvar alterações” no final.'],
       'tela-parcerias': ['Parcerias GDA', 'Vantagens para quem faz parte da equipe.'],
-      'tela-compras': ['Minhas compras GDA', 'Tudo o que você já comprou com a equipe. Quer de novo? É só tocar em “Comprar de novo”.']
+      'tela-compras': ['Minhas compras GDA', 'Tudo o que você já comprou com a equipe. Quer de novo? É só tocar em “Comprar de novo”.'],
+      'tela-grupos': ['Grupos GDA', 'Os grupos de WhatsApp liberados para você na equipe.']
     }[tela];
     if (!t) return;
     $('topo-titulo').textContent = t[0];
@@ -603,6 +645,7 @@
     var h = tela === 'tela-home' ? location.pathname + location.search : '#' + tela;
     try { if (substituir) history.replaceState(null, '', h); else history.pushState(null, '', h); } catch (e) {}
     if (tela === 'tela-compras') carregarCompras();
+    if (tela === 'tela-grupos') desenharGrupos();
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-ir]'); if (!b) return;
@@ -613,6 +656,7 @@
     var t = location.hash.slice(1);
     mostrar(TELAS_LOGADO.indexOf(t) > -1 ? t : 'tela-home');
     if (t === 'tela-compras') carregarCompras();
+    if (t === 'tela-grupos') desenharGrupos();
   });
 
   // ---------- minhas compras ----------
@@ -737,6 +781,155 @@
         }).join('') + '</div>';
     }).join('');
   }
+
+  // ---------- sugestão de adesivo (moto / carro) ----------
+  // meus_adesivos() (Supabase) diz quais adesivos o piloto já tem, se tem algum pago para retirar
+  // e se o adesivo do número dele está em mãos (lista numeros_disponiveis do /admin).
+  var adesivos = null;
+  var PRECO_CHEIO = '19,90', PRECO_MEMBRO = '14,90';
+  var CAT = {
+    moto: { ic: '🏍', nome: 'moto', quem: 'motoca' },
+    carro: { ic: '🚗', nome: 'carro', quem: 'motorista' }
+  };
+  function ehAdm() { return dados && dados.num !== null && Number(dados.num) === 0; }
+  function numTxt() { return ehAdm() ? 'ADM' : 'Nº ' + dados.num; }
+  // Pilotos de 0 a 400 sem veículo informado contam como moto
+  function veiculoDe(v) { if (!v && dados && dados.num != null && Number(dados.num) <= 400) v = 'moto'; return v || ''; }
+  function rodaCom(cat, v) { v = veiculoDe(v); return v === cat || v === 'ambos'; }
+  function chaveAdiar(cat) { return 'gda-sug-adesivo-' + (dados ? dados.num : '') + '-' + cat; }
+  function adiado(cat) { try { var t = Number(localStorage.getItem(chaveAdiar(cat))); return !!t && Date.now() - t < 30 * 86400000; } catch (e) { return false; } }
+  function adiar(cat) { try { localStorage.setItem(chaveAdiar(cat), String(Date.now())); } catch (e) {} }
+  function linkAdesivo(cat) {
+    var d = dados || {};
+    var q = new URLSearchParams({ nome: String(d.nome_completo || d.nome || '').trim(), num: String(d.num), wa: fmtTel(d.telefone || ''), moto: cat === 'moto' ? '1' : '0', carro: cat === 'carro' ? '1' : '0', volta: 'membros' });
+    return 'pedido-adesivo.html?' + q.toString();
+  }
+  function emMaos(cat) { return !!(adesivos && adesivos.estoque && adesivos.estoque[cat]); }
+  function faltando() {
+    if (!adesivos) return [];
+    return ['carro', 'moto'].filter(function (c) { return !adesivos['tem_' + c]; });
+  }
+
+  function carregarAdesivos() {
+    Promise.resolve(sb.rpc('meus_adesivos')).then(function (r) {
+      adesivos = r && !r.error && r.data ? r.data : null;
+      desenharSugestoes();
+      if (!$('tela-grupos').hidden) desenharGrupos();
+    }, function () { adesivos = null; desenharSugestoes(); if (!$('tela-grupos').hidden) desenharGrupos(); });
+  }
+
+  function cardSugestao(cat, inline) {
+    var c = CAT[cat], forte = rodaCom(cat, inline ? $('f-veiculo_tipo').value : null);
+    var titulo = forte ? 'Falta o seu adesivo de ' + c.nome : 'Também roda de ' + c.nome + '?';
+    var texto = forte
+      ? 'Você roda de ' + c.nome + ' e ainda não tem o Adesivo de Identificação Oficial GDA de ' + c.nome + ' com o seu número.'
+      : 'Garanta também o Adesivo de Identificação Oficial GDA de ' + c.nome + ' com o seu número e entre nos grupos de ' + c.nome + ' da equipe.';
+    var estq = emMaos(cat)
+      ? '<div class="estq ok">✓ <span>O seu adesivo ' + numTxt() + ' de ' + c.nome + ' já está pronto aqui. Pagou, é só combinar a retirada.</span></div>'
+      : '<div class="estq">⏳ <span>O seu adesivo ' + numTxt() + ' de ' + c.nome + ' entra em produção depois do pagamento. A gente te avisa no WhatsApp quando ficar pronto.</span></div>';
+    return '<div class="sug">' +
+        '<span class="sug-k">' + c.ic + ' Benefício de membro GDA</span>' +
+        '<h3>' + esc(titulo) + '</h3>' +
+        '<p>' + esc(texto) + '</p>' +
+        '<div class="precos"><span class="de">R$ ' + PRECO_CHEIO + '</span><span class="por">R$ ' + PRECO_MEMBRO + '</span><span class="selo">25% OFF para membro</span></div>' +
+        estq +
+        '<p style="font-size:12.5px;color:var(--txt3);">Com o adesivo de ' + c.nome + ' você também entra nos grupos Oficial e de Passageiros de ' + c.nome + '.</p>' +
+        '<div class="acoes"><a class="btn" href="' + esc(linkAdesivo(cat)) + '">Quero o meu por R$ ' + PRECO_MEMBRO + ' →</a>' +
+          (inline ? '' : '<button type="button" class="btn btn-sec btn-peq" data-adiar="' + cat + '">Agora não</button>') +
+        '</div>' +
+      '</div>';
+  }
+  function cardRetirada(cat) {
+    var c = CAT[cat], n = adesivos['a_retirar_' + cat];
+    var msg = 'Olá! Sou o ' + (ehAdm() ? 'piloto ADM' : 'piloto Nº ' + dados.num) + ' e já paguei ' + (n > 1 ? n + ' adesivos' : 'meu adesivo') + ' de ' + c.nome + ' pelo site. Quero combinar a retirada.';
+    return '<div class="sug status">' +
+        '<span class="sug-k">' + c.ic + ' Adesivo de ' + c.nome + ' pago ✓</span>' +
+        (emMaos(cat)
+          ? '<h3>Pronto para retirar</h3><p>O seu adesivo ' + numTxt() + ' de ' + c.nome + ' já está com a gente. Combine o local e o horário com o suporte.</p>' +
+            '<div class="acoes"><a class="btn" target="_blank" rel="noopener" href="' + esc(zap(msg)) + '">Combinar retirada no WhatsApp →</a></div>'
+          : '<h3>Aguardando produção</h3><p>O seu adesivo ' + numTxt() + ' de ' + c.nome + ' está sendo produzido. Assim que ficar pronto, a gente te chama no WhatsApp para retirar.</p>') +
+      '</div>';
+  }
+
+  function desenharSugestoes() {
+    var box = $('sug-home');
+    $('btn-area-grupos').hidden = !(adesivos && (adesivos.tem_moto || adesivos.tem_carro));
+    if (adesivos) $('desc-area-grupos').textContent = adesivos.tem_moto && adesivos.tem_carro ? 'Grupos de moto, de carro e o SOS GDA' : adesivos.tem_carro ? 'Grupos de carro e o SOS GDA' : 'Grupos de moto e o SOS GDA';
+    if (!adesivos || !dados) { box.hidden = true; box.innerHTML = ''; desenharSugVeiculo(); return; }
+    var html = ['carro', 'moto'].filter(function (c) { return adesivos['a_retirar_' + c] > 0; }).map(cardRetirada);
+    // uma sugestão por vez: primeiro a do veículo que ele já informou
+    var falta = faltando().filter(function (c) { return !adiado(c); })
+      .sort(function (a, b) { return (rodaCom(b) ? 1 : 0) - (rodaCom(a) ? 1 : 0); });
+    if (falta.length) html.push(cardSugestao(falta[0], false));
+    box.innerHTML = html.join('');
+    box.hidden = !html.length;
+    desenharSugVeiculo();
+  }
+  // Dentro de "Atualizar meus dados": aparece na hora em que ele escolhe um veículo sem adesivo
+  function desenharSugVeiculo() {
+    var box = $('sug-veiculo');
+    if (!adesivos || !dados) { box.hidden = true; box.innerHTML = ''; return; }
+    var v = $('f-veiculo_tipo').value;
+    var cat = faltando().filter(function (c) { return rodaCom(c, v); })[0];
+    if (!cat) { box.hidden = true; box.innerHTML = ''; return; }
+    box.innerHTML = cardSugestao(cat, true);
+    box.hidden = false;
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-adiar]'); if (!b) return;
+    adiar(b.getAttribute('data-adiar'));
+    desenharSugestoes();
+  });
+
+  // ---------- grupos (mesmas regras do credenciamento.html) ----------
+  var GRUPOS = [
+    { id: 'oficial', veiculo: 'moto', nome: 'Grupo Oficial GDA Moto', link: 'https://chat.whatsapp.com/GVGLo6ywjHnCYqemghzLGn',
+      regras: ['Proibido enviar figurinhas explícitas (pornografia, nudes).', 'Não desrespeitar os colegas.', 'Não enviar links de jogos de azar.', 'Não enviar foto ou vídeo de operação policial, nem fornecer a localização.'],
+      concordo: 'Li e concordo com as regras do Grupo Oficial GDA Moto.' },
+    { id: 'passageiros', veiculo: 'moto', nome: 'Grupo de Passageiros GDA Moto', link: 'https://chat.whatsapp.com/EBJ8ogMd2o5ENIdD8QnUmt',
+      regras: ['Proibido conversas paralelas de qualquer natureza.', 'É obrigatório ter CNH (habilitação de moto) para fazer corridas pelo grupo.', 'Faz a corrida o motoca que responder primeiro "EU" na mensagem de solicitação de corrida.', 'Proibido precificar corridas fora do valor de tabela.', 'Se o passageiro der bom dia/boa tarde/boa noite no grupo, não responda: só curta a mensagem, para ele saber quantos motocas temos disponíveis.', 'Proibido aceitar solicitação de corrida que já foi aceita.', 'Proibido fazer publicidade sem autorização da direção.', 'Proibido enviar figurinhas, áudio, foto ou vídeo.', 'Proibido chamar passageiros no PV.', 'Proibido questionar ou debater com passageiros.', 'Proibido ofender ou tirar sarro de qualquer passageiro.', 'Proibido aceitar corrida com mais de 10 minutos de solicitada.'],
+      concordo: 'Li e concordo com as regras do Grupo de Passageiros GDA Moto.' },
+    { id: 'oficial_carro', veiculo: 'carro', nome: 'Grupo Oficial GDA Carro', link: 'https://chat.whatsapp.com/Fz9LQ4Tw04H2idFbwg7hlI',
+      regras: ['Proibido enviar figurinhas explícitas (pornografia, nudes).', 'Não desrespeitar os colegas.', 'Não enviar links de jogos de azar.', 'Não enviar foto ou vídeo de operação policial, nem fornecer a localização.'],
+      concordo: 'Li e concordo com as regras do Grupo Oficial GDA Carro.' },
+    { id: 'passageiros_carro', veiculo: 'carro', nome: 'Grupo de Passageiros GDA Carro', link: 'https://chat.whatsapp.com/EkVk1qxZVKg3Yq6CcD1tNi',
+      regras: ['Proibido conversas paralelas de qualquer natureza.', 'É obrigatório ter CNH (habilitação de carro) para fazer corridas pelo grupo.', 'Faz a corrida o motorista que responder primeiro "EU" na mensagem de solicitação de corrida.', 'Proibido precificar corridas fora do valor de tabela.', 'Se o passageiro der bom dia/boa tarde/boa noite no grupo, não responda: só curta a mensagem, para ele saber quantos motoristas temos disponíveis.', 'Proibido aceitar solicitação de corrida que já foi aceita.', 'Proibido fazer publicidade sem autorização da direção.', 'Proibido enviar figurinhas, áudio, foto ou vídeo.', 'Proibido chamar passageiros no PV.', 'Proibido questionar ou debater com passageiros.', 'Proibido ofender ou tirar sarro de qualquer passageiro.', 'Proibido aceitar corrida com mais de 10 minutos de solicitada.'],
+      concordo: 'Li e concordo com as regras do Grupo de Passageiros GDA Carro.' },
+    { id: 'sos', veiculo: 'todos', nome: 'Grupo SOS GDA', link: 'https://chat.whatsapp.com/GLhZTijawDUGnQlsquUvRd',
+      regras: ['Sinistro de qualquer natureza.', 'Acidente com você ou com qualquer membro da equipe.', 'Passageiro que não quer pagar a corrida.', 'Pneu furado.', 'Problemas de ignição da moto ou do carro.', 'Outros problemas com a moto ou o carro.'],
+      concordo: 'Li e concordo em usar o Grupo SOS GDA somente nessas situações.' }
+  ];
+  function desenharGrupos() {
+    var box = $('grupos-lista');
+    if (!adesivos) { box.innerHTML = '<span class="dica">Carregando seus grupos… Se não aparecer, atualize a página.</span>'; return; }
+    var lista = GRUPOS.filter(function (g) { return g.veiculo === 'todos' || adesivos['tem_' + g.veiculo]; });
+    var html = lista.map(function (g) {
+      return '<div class="grupo" data-grupo="' + g.id + '">' +
+          '<span class="g-nome">' + esc(g.nome) + '</span>' +
+          '<button type="button" class="ver" data-ver-regras>Ver as regras ▾</button>' +
+          '<ul hidden>' + g.regras.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' +
+          '<label class="ok-regra"><input type="checkbox" data-aceite> <span>' + esc(g.concordo) + '</span></label>' +
+          '<a class="btn btn-peq" aria-disabled="true" target="_blank" rel="noopener" href="' + esc(g.link) + '">Entrar no grupo →</a>' +
+        '</div>';
+    });
+    var falta = faltando();
+    if (falta.length) {
+      var c = CAT[falta[0]];
+      html.push('<div class="grupo"><span class="g-nome">' + c.ic + ' Grupos de ' + c.nome + '</span><span class="dica">Liberados quando você tiver o Adesivo de Identificação Oficial de ' + c.nome + '.</span><a class="btn btn-sec btn-peq" href="' + esc(linkAdesivo(falta[0])) + '">Pegar meu adesivo de ' + c.nome + ' por R$ ' + PRECO_MEMBRO + '</a></div>');
+    }
+    box.innerHTML = html.join('');
+  }
+  $('grupos-lista').addEventListener('click', function (e) {
+    var v = e.target.closest('[data-ver-regras]'); if (!v) return;
+    var ul = v.parentNode.querySelector('ul'); ul.hidden = !ul.hidden;
+    v.textContent = ul.hidden ? 'Ver as regras ▾' : 'Esconder as regras ▴';
+  });
+  $('grupos-lista').addEventListener('change', function (e) {
+    if (!e.target.matches('[data-aceite]')) return;
+    var g = e.target.closest('.grupo'), a = g.querySelector('a.btn');
+    a.setAttribute('aria-disabled', e.target.checked ? 'false' : 'true');
+    if (e.target.checked) { var ul = g.querySelector('ul'); if (ul.hidden) g.querySelector('[data-ver-regras]').click(); }
+  });
 
   iniciar();
 })();

@@ -78,6 +78,53 @@
   var PRECO = 19.90;
   var pedidos = [];
   var pixPorPedido = {};   // { idPedido: { gerou: true, sincronizado: bool } }
+  // Estoque de adesivos em mãos (tabela numeros_disponiveis, sem baixa): { num: [{id, categoria}] }
+  var estoque = {}, estoqueOk = false;
+  function qtdDe(p) { return { moto: p.qtd_moto == null && p.qtd_carro == null ? 1 : (p.qtd_moto || 0), carro: p.qtd_carro || 0 }; }
+  function emMaos(num, cat) {
+    return (estoque[String(num)] || []).some(function (d) { return d.categoria === cat || d.categoria === 'ambos'; });
+  }
+  function itensHtml(p) {
+    var q = qtdDe(p), partes = [];
+    if (q.moto) partes.push(q.moto + '× moto');
+    if (q.carro) partes.push(q.carro + '× carro');
+    return '<span style="font-family: \'Manrope\', sans-serif; font-size: 13px; font-weight: 700; color: var(--g-txt2);">' + esc(partes.join(' + ') || '—') + '</span>';
+  }
+  function estoqueHtml(p) {
+    if (!estoqueOk) return '';
+    var q = qtdDe(p);
+    return ['moto', 'carro'].filter(function (k) { return q[k] > 0; }).map(function (k) {
+      return emMaos(p.numero_piloto, k)
+        ? badge('🟢 ' + k + ': em mãos', 'var(--g-ok)', 'rgba(var(--g-ok-rgb),0.12)')
+        : badge('⏳ ' + k + ': aguardando produção', 'var(--g-am-txt)', 'rgba(var(--g-am-rgb),0.12)');
+    }).join('');
+  }
+  function tudoEmMaos(p) {
+    var q = qtdDe(p);
+    return ['moto', 'carro'].every(function (k) { return !q[k] || emMaos(p.numero_piloto, k); });
+  }
+  // Dá baixa no estoque dos adesivos entregues. Linha "ambos" com só um lado entregue vira a outra categoria.
+  function baixarEstoque(p) {
+    var q = qtdDe(p), linhas = (estoque[String(p.numero_piloto)] || []).slice(), ops = [];
+    var agora = new Date().toISOString();
+    var cats = ['moto', 'carro'].filter(function (k) { return q[k] > 0; });
+    var feitos = {};
+    cats.forEach(function (k) {
+      var l = linhas.filter(function (d) { return d.categoria === k; })[0];
+      if (l) { feitos[k] = true; ops.push(window.gdaSupabase.from('numeros_disponiveis').update({ baixa_em: agora }).eq('id', l.id)); }
+    });
+    var resto = cats.filter(function (k) { return !feitos[k]; });
+    var amb = linhas.filter(function (d) { return d.categoria === 'ambos'; })[0];
+    if (resto.length && amb) {
+      var outra = resto.length === 2 ? null : (resto[0] === 'moto' ? 'carro' : 'moto');
+      if (!outra || linhas.some(function (d) { return d.categoria === outra; })) {
+        ops.push(window.gdaSupabase.from('numeros_disponiveis').update({ baixa_em: agora }).eq('id', amb.id));
+      } else {
+        ops.push(window.gdaSupabase.from('numeros_disponiveis').update({ categoria: outra }).eq('id', amb.id));
+      }
+    }
+    return Promise.all(ops.map(function (o) { return Promise.resolve(o).then(function (r) { if (r && r.error) console.error('[GDA] baixa no estoque:', r.error); }); }));
+  }
   var filtro = 'pago';
   var busca = '';
 
@@ -104,11 +151,19 @@
     var pix = pixPorPedido[String(p.id)];
     if (p.status === 'pago') {
       out.push(badge('Pago ✓ ' + esc(dataHora(p.pago_em)), 'var(--g-ok)', 'rgba(var(--g-ok-rgb),0.12)'));
+      out.push(itensHtml(p));
+      var est = estoqueHtml(p); if (est) out.push('<div style="display: flex; gap: 6px; flex-wrap: wrap;">' + est + '</div>');
       if (pix) out.push('<span style="font-family: \'Manrope\', sans-serif; font-size: 12px; color: ' + (pix.sincronizado ? 'var(--g-txt-mute)' : 'var(--g-erro2)') + ';">' + (pix.sincronizado ? 'Venda lançada no GDA Vendas ✓' : 'Venda ainda não entrou no GDA Vendas') + '</span>');
       out.push('<button type="button" class="gda-btn" data-entregue="' + esc(p.id) + '" style="background: var(--g-am); color: var(--g-on-am); border: none;">Marcar como entregue</button>');
-      out.push('<a class="gda-btn" target="_blank" rel="noopener" href="' + waLink(p.whatsapp, 'Oi ' + primeiroNome(p.nome) + '! Aqui é o suporte da Equipe GDA. Recebemos o pagamento do seu Adesivo de Identificação Oficial de reposição (Piloto ' + p.numero_piloto + '). Vamos combinar o local e o horário da retirada?') + '" style="border: 1px solid rgba(var(--g-am-rgb),0.5); color: var(--g-am-txt);">Combinar retirada no WhatsApp</a>');
+      var pronto = !estoqueOk || tudoEmMaos(p);
+      out.push('<a class="gda-btn" target="_blank" rel="noopener" href="' + waLink(p.whatsapp, pronto
+        ? 'Oi ' + primeiroNome(p.nome) + '! Aqui é o suporte da Equipe GDA. Seu Adesivo de Identificação Oficial (Piloto ' + p.numero_piloto + ') está pronto para retirada. Vamos combinar o local e o horário?'
+        : 'Oi ' + primeiroNome(p.nome) + '! Aqui é o suporte da Equipe GDA. Recebemos o pagamento do seu Adesivo de Identificação Oficial (Piloto ' + p.numero_piloto + '). Ele está em produção: assim que ficar pronto, te chamamos aqui para combinar a retirada.') +
+        '" style="border: 1px solid rgba(var(--g-am-rgb),0.5); color: var(--g-am-txt);">' + (pronto ? 'Combinar retirada no WhatsApp' : 'Avisar que está em produção') + '</a>');
+      if (estoqueOk && !pronto) out.push('<span style="font-family: \'Manrope\', sans-serif; font-size: 12px; color: var(--g-txt-mute);">Quando o adesivo chegar, adicione o Nº ' + esc(p.numero_piloto) + ' na lista de números disponíveis (Pilotos) e o pedido passa para "em mãos".</span>');
     } else if (p.status === 'entregue') {
       out.push(badge('Entregue ✓ ' + esc(dataHora(p.entregue_em)), 'var(--g-ok)', 'rgba(var(--g-ok-rgb),0.12)'));
+      out.push(itensHtml(p));
       out.push('<button type="button" class="gda-btn" data-desfazer="' + esc(p.id) + '" style="background: transparent; border: none; color: var(--g-txt-mute); text-decoration: underline; padding: 2px 0;">Desfazer entrega</button>');
     } else if (p.status === 'cancelado') {
       out.push(badge('Cancelado', 'var(--g-txt3)', 'rgba(var(--g-mute-rgb),0.14)'));
@@ -199,7 +254,12 @@
         pixPorPedido[k] = atual;
       });
     }, function () {});
-    pPix.then(function () {
+    var pEst = Promise.resolve(window.gdaSupabase.from('numeros_disponiveis').select('id,num,categoria').is('baixa_em', null).limit(10000)).then(function (r) {
+      estoqueOk = !!(r && !r.error);
+      estoque = {};
+      if (estoqueOk) (r.data || []).forEach(function (d) { (estoque[String(d.num)] = estoque[String(d.num)] || []).push(d); });
+    }, function () { estoqueOk = false; estoque = {}; });
+    Promise.all([pPix, pEst]).then(function () {
       return window.gdaSupabase.from('pedidos_adesivo').select('*').order('created_at', { ascending: false });
     }).then(function (r) {
       if (r.error) {
@@ -238,8 +298,12 @@
     var b;
     if ((b = t.closest('[data-entregue]'))) {
       doisToques(b, 'Toque de novo para confirmar a entrega', function () {
+        var ped = pedidos.filter(function (x) { return String(x.id) === b.getAttribute('data-entregue'); })[0];
         window.gdaSupabase.from('pedidos_adesivo').update({ status: 'entregue', entregue_em: new Date().toISOString() })
-          .eq('id', b.getAttribute('data-entregue')).eq('status', 'pago').then(function (r) { if (r.error) falhou(b, r); else carregar(); });
+          .eq('id', b.getAttribute('data-entregue')).eq('status', 'pago').then(function (r) {
+            if (r.error) { falhou(b, r); return; }
+            (ped && estoqueOk ? baixarEstoque(ped) : Promise.resolve()).then(carregar, carregar);
+          });
       });
     } else if ((b = t.closest('[data-desfazer]'))) {
       b.disabled = true;
