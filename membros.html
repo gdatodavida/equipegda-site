@@ -167,7 +167,6 @@
   <!-- DADOS -->
   <!-- PAINEL DO MEMBRO -->
   <div id="tela-home" hidden>
-    <div class="areas" id="sug-home" style="margin-bottom:12px;" hidden></div>
     <nav class="areas" aria-label="Opções da Área de Membros">
       <button type="button" class="area a-dados" data-ir="tela-dados">
         <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg></span>
@@ -852,17 +851,9 @@
   }
 
   function desenharSugestoes() {
-    var box = $('sug-home');
     $('btn-area-grupos').hidden = !(adesivos && (adesivos.tem_moto || adesivos.tem_carro));
     if (adesivos) $('desc-area-grupos').textContent = adesivos.tem_moto && adesivos.tem_carro ? 'Grupos de moto, de carro e o SOS GDA' : adesivos.tem_carro ? 'Grupos de carro e o SOS GDA' : 'Grupos de moto e o SOS GDA';
-    if (!adesivos || !dados) { box.hidden = true; box.innerHTML = ''; desenharSugVeiculo(); return; }
-    var html = ['carro', 'moto'].filter(function (c) { return adesivos['a_retirar_' + c] > 0; }).map(cardRetirada);
-    // uma sugestão por vez: primeiro a do veículo que ele já informou
-    var falta = faltando().filter(function (c) { return !adiado(c); })
-      .sort(function (a, b) { return (rodaCom(b) ? 1 : 0) - (rodaCom(a) ? 1 : 0); });
-    if (falta.length) html.push(cardSugestao(falta[0], false));
-    box.innerHTML = html.join('');
-    box.hidden = !html.length;
+    // A home fica só com as opções; a sugestão aparece em "Atualizar meus dados", no campo do veículo.
     desenharSugVeiculo();
   }
   // Dentro de "Atualizar meus dados": aparece na hora em que ele escolhe um veículo sem adesivo
@@ -870,10 +861,11 @@
     var box = $('sug-veiculo');
     if (!adesivos || !dados) { box.hidden = true; box.innerHTML = ''; return; }
     var v = $('f-veiculo_tipo').value;
+    var html = ['carro', 'moto'].filter(function (c) { return adesivos['a_retirar_' + c] > 0; }).map(cardRetirada);
     var cat = faltando().filter(function (c) { return rodaCom(c, v); })[0];
-    if (!cat) { box.hidden = true; box.innerHTML = ''; return; }
-    box.innerHTML = cardSugestao(cat, true);
-    box.hidden = false;
+    if (cat) html.push(cardSugestao(cat, true));
+    box.innerHTML = html.join('');
+    box.hidden = !html.length;
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-adiar]'); if (!b) return;
