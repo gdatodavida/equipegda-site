@@ -14,6 +14,10 @@
   [hidden]{display:none !important;}
   body{margin:0;font-family:'Manrope',sans-serif;min-height:100vh;}
   main{max-width:1000px;margin:0 auto;padding:40px 32px 90px;}
+  /* página particular: sem a logo do GDA; o lugar dela vira o botão de voltar */
+  .gda-bar__logo img{display:none;}
+  .gda-bar .gda-bar__logo{background:none !important;padding:0 !important;min-height:40px;color:var(--g-txt2);font-weight:700;font-size:15px;}
+  .gda-bar__logo::before{content:'‹ Voltar';}
   h1{margin:0;font-family:'Oswald',sans-serif;font-weight:700;font-size:44px;line-height:1.05;color:var(--g-txt);}
   h2{margin:0 0 14px;font-family:'Oswald',sans-serif;font-size:20px;font-weight:600;color:var(--g-txt);}
   .carregando,.vazio{text-align:center;color:var(--g-txt3);padding:28px 12px;font-size:14px;line-height:1.5;}
