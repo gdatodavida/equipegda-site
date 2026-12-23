@@ -111,7 +111,7 @@
   </div>
   <div class="erro" id="erro" role="alert" hidden></div>
   <div class="rapido">
-    <button type="button" class="r-ent" data-t="entrada" aria-expanded="false" aria-controls="cx-mov">+ Entrou</button>
+    <button type="button" class="r-ent" data-t="entrada" aria-expanded="false" aria-controls="cx-mov">+ Entradas</button>
     <button type="button" class="r-sai" data-t="saida" aria-expanded="false" aria-controls="cx-mov">− Saídas (despesas)</button>
   </div>
   <section class="card" id="cx-mov" hidden>
@@ -163,7 +163,7 @@
         </form></details>
     </section>
     <section class="card"><h2>Últimos 6 meses</h2><div class="meses" id="meses"></div>
-      <div class="legenda"><span><i class="e"></i>Entrou</span><span><i class="s"></i>Saiu</span></div></section>
+      <div class="legenda"><span><i class="e"></i>Entradas</span><span><i class="s"></i>Saídas</span></div></section>
   </div>
 
   <section class="card"><h2>Lançamentos do mês</h2>
@@ -231,7 +231,7 @@
     $('mes').textContent = NOMES[mes.getMonth()] + ' de ' + mes.getFullYear();
     $('prox').disabled = maisMes(mes, 1) > new Date();
     var cartoes = [
-      { id: 'entrou', nome: 'Entrou', v: ent, tit: 'O que entrou', l: doTipo(pagos, 'entrada'), vazio: 'Nada entrou neste mês ainda.' },
+      { id: 'entrou', nome: 'Entradas', v: ent, tit: 'Entradas do mês', l: doTipo(pagos, 'entrada'), vazio: 'Nada entrou neste mês ainda.' },
       { id: 'paguei', nome: 'Já paguei', v: sai, tit: 'O que já paguei', l: doTipo(pagos, 'saida'), vazio: 'Nenhuma conta paga neste mês ainda.' },
       { id: 'falta', nome: 'Falta pagar', v: aberto, tit: 'O que falta pagar neste mês', l: doTipo(l, 'saida').filter(function (x) { return !x.pago; }).reverse(), vazio: 'Nada em aberto neste mês.' },
       { id: 'sobrou', nome: ent < sai ? 'Faltou' : 'Sobrou', v: Math.abs(ent - sai), cor: ent < sai ? 'neg' : 'pos', tit: 'Entradas e pagamentos do mês', l: pagos, vazio: 'Nenhum movimento neste mês ainda.' }
@@ -331,7 +331,7 @@
     if (tipo !== t || !$('v-cat').options.length) opcoes('v-cat', pares(CATS[t]));
     tipo = t;
     marcarRep(repete);
-    $('mov-tit').textContent = t === 'entrada' ? 'Dinheiro que entrou' : 'Saídas (despesas)';
+    $('mov-tit').textContent = t === 'entrada' ? 'Entradas' : 'Saídas (despesas)';
     $('pago-rot').textContent = t === 'entrada' ? 'Já recebeu?' : 'Já foi pago?';
     $('seg-pago').children[0].textContent = t === 'entrada' ? 'Já recebi' : 'Já paguei';
     $('v-desc').placeholder = t === 'entrada' ? 'Ex.: salário' : 'Ex.: aluguel';
