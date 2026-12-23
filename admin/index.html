@@ -42,7 +42,7 @@
   .area .novo{font-size:10px;font-weight:800;letter-spacing:.08em;padding:3px 8px;border-radius:999px;background:rgb(var(--c));color:var(--g-on-cor);}
   .a-vendas{--c:var(--g-teal-rgb);} .a-recrutamento{--c:var(--g-roxo-rgb);} .a-pilotos{--c:var(--g-coral-rgb);}
   .a-pedidos{--c:var(--g-verde-rgb);} .a-adesivos{--c:var(--g-azul-rgb);} .a-ouvidoria{--c:var(--g-alerta-rgb);}
-  .a-pendencias{--c:var(--g-coral-rgb);}
+  .a-pendencias{--c:var(--g-coral-rgb);} .a-financas{--c:var(--g-am-rgb);}
 
   .carregando{text-align:center;color:var(--g-txt3);padding:80px 20px;font-size:14px;}
 
@@ -93,6 +93,10 @@
         <span class="novo" id="pend-selo">NOVO</span>
       </span>
       <span class="txt"><span class="nome">Pendências</span><span class="desc" style="display:block" id="pend-desc">Lembretes e coisas a fazer</span></span>
+    </a>
+    <a class='area a-financas' href='/financas' id="card-financas" hidden>
+      <span class="topo"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20v-7"></path></svg></span></span>
+      <span class="txt"><span class="nome">Minhas finanças</span><span class="desc" style="display:block">Só você vê</span></span>
     </a>
     <a class='area a-vendas' href='/gda-vendas'>
       <span class="topo"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2l2.4 12.2a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 7H6"></path><circle cx="9" cy="20" r="1.4"></circle><circle cx="18" cy="20" r="1.4"></circle></svg></span></span>
@@ -151,6 +155,8 @@
       var sair = $('gda-btn-sair'); if (sair) sair.hidden = false;
       mostrar('tela-inicio');
       contarPendencias();
+      // cartão particular: só aparece para quem tem acesso às áreas privadas
+      Promise.resolve(sb.rpc('lembretes_privado_liberado')).then(function (r) { $('card-financas').hidden = !(r && r.data === true); }, function () {});
     });
   }
 
