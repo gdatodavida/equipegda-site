@@ -24,7 +24,7 @@
   .seta{width:44px;height:44px;border-radius:50%;border:1px solid rgba(var(--g-ink-rgb),.18);background:none;color:var(--g-txt);font-size:20px;cursor:pointer;}
   .seta:disabled{opacity:.3;cursor:default;}
   .card{background:var(--g-card);border:1px solid rgba(var(--g-ink-rgb),.10);border-radius:20px;padding:20px;margin-top:16px;min-width:0;}
-  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px;}
   .kpi{background:var(--g-card);border:1px solid rgba(var(--g-ink-rgb),.10);border-radius:16px;padding:16px;min-width:0;}
   .kpi .l{font-size:13px;font-weight:700;color:var(--g-txt3);}
   .kpi .n{font-family:'Oswald',sans-serif;font-size:28px;font-weight:600;margin-top:4px;color:var(--g-txt);white-space:nowrap;}
@@ -75,11 +75,15 @@
   .selo{display:inline-block;font-weight:700;color:var(--g-am-txt) !important;}
   .sub-t{font-size:13px;font-weight:800;color:var(--g-txt3);display:flex;justify-content:space-between;padding:12px 0 8px;}
   .acoes{display:flex;gap:10px;} .acoes .btn{flex:1;} .btn-sec{background:none;border:1px solid rgba(var(--g-ink-rgb),.25);color:var(--g-txt2);}
+  .pg{min-height:44px;display:inline-flex;align-items:center;gap:8px;background:none;border:none;padding:0 6px;font-family:inherit;font-size:14px;font-weight:800;color:var(--g-txt2);cursor:pointer;margin-right:auto;}
+  .pg i{width:24px;height:24px;border-radius:7px;border:2px solid var(--g-txt3);display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:15px;color:transparent;}
+  .pg[aria-pressed="true"]{color:var(--g-ok);} .pg[aria-pressed="true"] i{background:var(--g-ok);border-color:var(--g-ok);color:var(--g-on-cor);}
+  .pg:disabled{opacity:.5;} .tarde{color:var(--g-erro) !important;font-weight:800;}
   .mov{flex-wrap:wrap;} .mov .botoes{width:100%;justify-content:flex-end;margin-top:-8px;}
   .erro{color:var(--g-erro);font-size:14px;font-weight:700;margin-top:12px;}
   @media (max-width:760px){
     main{padding:22px 14px 80px;} h1{font-size:34px;} .duas{grid-template-columns:minmax(0,1fr);gap:0;}
-    .card{padding:16px;} .kpis{grid-template-columns:1fr 1fr;gap:8px;} .kpi{padding:14px;} .kpi .n{font-size:23px;} .kpi:last-child{grid-column:1/-1;}
+    .card{padding:16px;} .kpis{grid-template-columns:1fr 1fr;gap:8px;} .kpi{padding:14px;} .kpi .n{font-size:23px;}
     .topo .mes{width:100%;justify-content:space-between;}
   }
 </style>
@@ -105,6 +109,8 @@
       <label>Data<input id="v-data" type="date" required></label>
       <label>Categoria<select id="v-cat"></select></label>
       <label>De onde é<select id="v-area"></select></label>
+      <div class="cheio"><p class="rot" id="pago-rot"></p>
+        <div class="seg" id="seg-pago"><button type="button" data-p="1" aria-pressed="true"></button><button type="button" data-p="" aria-pressed="false">Ainda não</button></div></div>
       <div class="cheio"><p class="rot">Repete?</p>
         <div class="seg" id="seg-rep"><button type="button" data-r="" aria-pressed="true">Só desta vez</button><button type="button" data-r="1" aria-pressed="false">Todo mês</button></div>
         <p class="txt" id="rep-txt" hidden></p></div>
@@ -112,6 +118,7 @@
     </form>
   </section>
   <div class="kpis" id="kpis"></div>
+  <section class="card" id="cx-pagar" hidden><h2>Contas a pagar</h2><div id="pagar"></div></section>
 
   <div class="duas">
     <section class="card"><h2>Quanto preciso faturar</h2><div id="meta"></div>
@@ -137,7 +144,7 @@
           <label>Dia do mês<input id="x-dia" type="number" min="1" max="31" placeholder="Opcional"></label>
           <label>Categoria<select id="x-cat"></select></label>
           <label class="cheio">De onde é<select id="x-area"></select></label>
-          <p class="txt cheio">Com dia, entra sozinho todo mês. Sem dia, conta só na meta, como uma média de mercado.</p>
+          <p class="txt cheio">Com dia, é lançado sozinho todo mês. Sem dia, conta só na meta, como uma média de mercado.</p>
           <button class="btn cheio" id="fixo-btn">Adicionar</button>
         </form></details>
     </section>
@@ -160,7 +167,7 @@
   var CATS = { saida: ['Mercado', 'Alimentação', 'Moradia', 'Transporte', 'Contas da casa', 'Saúde', 'Lazer', 'Dívidas e parcelas', 'Trabalho e ferramentas', 'Investimento', 'Outros'],
                entrada: ['Corridas', 'GDA', 'ATIVAmob', 'Vendas', 'Serviços', 'Outros'] };
   var NOMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-  var agora = new Date(), mes = new Date(agora.getFullYear(), agora.getMonth(), 1), area = '', tipo = 'saida', repete = false, editando = '', movs = [], fixos = [];
+  var agora = new Date(), mes = new Date(agora.getFullYear(), agora.getMonth(), 1), area = '', tipo = 'saida', repete = false, jaPago = true, abertas = [], editando = '', movs = [], fixos = [];
   var METAS0 = { investir_mes: 0, reserva_alvo: 1000, reserva_atual: 0, reserva_mes: 250 }, metas = METAS0;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -195,20 +202,30 @@
     return Promise.resolve(sb.rpc('fin_gerar_recorrentes')).then(function (r) { if (r.error) console.error('[Finanças] recorrentes', r.error); }, function () {}).then(function () {
     return Promise.all([buscarMovs(ds(maisMes(mes, -5)), ds(maisMes(mes, 1)), 0, []),
       sb.from('fin_custos_fixos').select('*').eq('ativo', true).order('dia', { nullsFirst: false }),
-      sb.from('fin_metas').select('*').maybeSingle()]); }).then(function (r) {
+      sb.from('fin_metas').select('*').maybeSingle(),
+      sb.from('fin_movimentos').select('*').eq('tipo', 'saida').eq('pago', false).lt('data', ds(maisMes(mes, 1))).order('data')]); }).then(function (r) {
       if (meu !== pedido) return;
-      if (r[1].error || r[2].error) throw r[1].error || r[2].error;
-      movs = r[0]; fixos = r[1].data; metas = r[2].data || METAS0; erro(''); desenhar();
+      if (r[1].error || r[2].error || r[3].error) throw r[1].error || r[2].error || r[3].error;
+      movs = r[0]; abertas = r[3].data; fixos = r[1].data; metas = r[2].data || METAS0; erro(''); desenhar();
     }).catch(function (e) { console.error('[Finanças]', e); erro('Não consegui carregar agora. Confira a internet e atualize a página.'); });
   }
 
   function desenhar() {
-    var l = doMes(mes), ent = soma(doTipo(l, 'entrada')), sai = soma(doTipo(l, 'saida'));
+    // totais contam só o que foi pago/recebido de verdade
+    var l = doMes(mes), pagos = l.filter(function (x) { return x.pago; }), ent = soma(doTipo(pagos, 'entrada')), sai = soma(doTipo(pagos, 'saida'));
+    var aberto = soma(doTipo(l, 'saida')) - sai;
     $('mes').textContent = NOMES[mes.getMonth()] + ' de ' + mes.getFullYear();
     $('prox').disabled = maisMes(mes, 1) > new Date();
-    $('kpis').innerHTML = [['Entrou', ent, ''], ['Saiu', sai, ''], [ent < sai ? 'Faltou' : 'Sobrou', Math.abs(ent - sai), ent < sai ? 'neg' : 'pos']].map(function (k) {
+    $('kpis').innerHTML = [['Entrou', ent, ''], ['Já paguei', sai, ''], ['Falta pagar', aberto, ''], [ent < sai ? 'Faltou' : 'Sobrou', Math.abs(ent - sai), ent < sai ? 'neg' : 'pos']].map(function (k) {
       return '<div class="kpi"><div class="l">' + k[0] + '</div><div class="n ' + k[2] + '">' + rs(k[1]) + '</div></div>';
     }).join('');
+
+    // contas a pagar: as deste mês e as que ficaram de meses anteriores
+    var h = ds(new Date()), depois = ent - sai - soma(abertas);
+    $('cx-pagar').hidden = !abertas.length;
+    $('pagar').innerHTML = abertas.map(function (x) {
+      return '<div class="linha mov"><div class="c"><b>' + esc(x.descricao) + '</b><span class="' + (x.data < h ? 'tarde' : '') + '">' + (x.data < h ? 'Venceu ' : x.data === h ? 'Vence hoje, ' : 'Vence ') + x.data.slice(8) + '/' + x.data.slice(5, 7) + '</span></div><span class="valor">' + rs(x.valor) + '</span><div class="botoes">' + botaoPago(x) + '</div></div>';
+    }).join('') + '<div class="conta"><div><span>Total a pagar</span><b>' + rs(soma(abertas)) + '</b></div><div><span>' + (depois < 0 ? 'Vai faltar' : 'Vai sobrar') + ' depois de pagar tudo</span><b class="' + (depois < 0 ? 'neg' : 'pos') + '">' + rs(Math.abs(depois)) + '</b></div></div>';
 
     // meta = custos mensais + investir + reserva (só enquanto a reserva não está completa)
     var fs = doTipo(fixos, 'saida'), fe = doTipo(fixos, 'entrada'), tf = soma(fs), te = soma(fe), falta = Math.max(0, metas.reserva_alvo - metas.reserva_atual), res = Math.min(Number(metas.reserva_mes), falta), meta = tf + Number(metas.investir_mes) + res;
@@ -223,12 +240,12 @@
     // para onde foi
     $('seg-area').innerHTML = [['', 'Tudo']].concat(Object.keys(AREAS).map(function (k) { return [k, AREAS[k]]; })).map(function (a) {
       return '<button type="button" data-a="' + a[0] + '" aria-pressed="' + (a[0] === area) + '">' + a[1] + '</button>'; }).join('');
-    var sd = doTipo(l, 'saida').filter(function (x) { return !area || x.area === area; }), tot = soma(sd), g = {};
+    var sd = doTipo(pagos, 'saida').filter(function (x) { return !area || x.area === area; }), tot = soma(sd), g = {};
     sd.forEach(function (x) { g[x.categoria] = (g[x.categoria] || 0) + Number(x.valor); });
     var ks = Object.keys(g).sort(function (a, b) { return g[b] - g[a]; });
     $('cats').innerHTML = ks.length ? ks.map(function (k) {
       return '<div class="barra"><div class="t"><span>' + esc(k) + '</span><span>' + rs(g[k]) + ' <small>' + Math.round(g[k] / tot * 100) + '%</small></span></div><div class="trilho"><i style="width:' + g[k] / g[ks[0]] * 100 + '%"></i></div></div>';
-    }).join('') : '<div class="vazio">Nenhuma saída neste mês.</div>';
+    }).join('') : '<div class="vazio">Nenhuma saída paga neste mês.</div>';
 
     $('fixos').innerHTML = fixos.length ? [['Entradas', fe, te], ['Saídas', fs, tf]].map(function (g) {
       return !g[1].length ? '' : '<div class="sub-t"><span>' + g[0] + '</span><span>' + rs(g[2]) + '</span></div>' + g[1].map(function (x) {
@@ -236,7 +253,7 @@
       }).join('');
     }).join('') : '<div class="vazio">Salário, aluguel, assinaturas: o que se repete todo mês. Lance em cima com “Todo mês” ou toque em “Tornar fixo” num lançamento.</div>';
 
-    var ms = [-5, -4, -3, -2, -1, 0].map(function (n) { var d = maisMes(mes, n), q = doMes(d); return { d: d, e: soma(doTipo(q, 'entrada')), s: soma(doTipo(q, 'saida')) }; });
+    var ms = [-5, -4, -3, -2, -1, 0].map(function (n) { var d = maisMes(mes, n), q = doMes(d).filter(function (x) { return x.pago; }); return { d: d, e: soma(doTipo(q, 'entrada')), s: soma(doTipo(q, 'saida')) }; });
     var mx = Math.max.apply(null, ms.map(function (m) { return Math.max(m.e, m.s); })) || 1;
     $('meses').innerHTML = ms.map(function (m) {
       var t = NOMES[m.d.getMonth()] + ': entrou ' + rs(m.e) + ', saiu ' + rs(m.s);
@@ -244,10 +261,14 @@
     }).join('');
 
     $('lista').innerHTML = l.length ? l.map(function (x) {
-      return '<div class="linha mov"><div class="c"><b>' + esc(x.descricao) + '</b><span>' + x.data.slice(8) + '/' + x.data.slice(5, 7) + ' · ' + esc(x.categoria) + ' · ' + AREAS[x.area] + (x.fixo_id ? ' · <span class="selo">Todo mês</span>' : '') + '</span></div><span class="valor ' + (x.tipo === 'entrada' ? 'pos' : '') + '">' + (x.tipo === 'entrada' ? '+ ' : '− ') + rs(x.valor) + '</span><div class="botoes">' + (x.fixo_id ? '' : '<button class="x" data-fixar="' + x.id + '">Tornar fixo</button>') + '<button class="x" data-rot="Apagar" data-tab="fin_movimentos" data-id="' + x.id + '">Apagar</button></div></div>';
+      return '<div class="linha mov"><div class="c"><b>' + esc(x.descricao) + '</b><span>' + x.data.slice(8) + '/' + x.data.slice(5, 7) + ' · ' + esc(x.categoria) + ' · ' + AREAS[x.area] + (x.fixo_id ? ' · <span class="selo">Todo mês</span>' : '') + '</span></div><span class="valor ' + (x.tipo === 'entrada' ? 'pos' : '') + '">' + (x.tipo === 'entrada' ? '+ ' : '− ') + rs(x.valor) + '</span><div class="botoes">' + botaoPago(x) + (x.fixo_id ? '' : '<button class="x" data-fixar="' + x.id + '">Tornar fixo</button>') + '<button class="x" data-rot="Apagar" data-tab="fin_movimentos" data-id="' + x.id + '">Apagar</button></div></div>';
     }).join('') : '<div class="vazio">Nada lançado neste mês ainda.</div>';
   }
 
+  function botaoPago(x) {
+    var e = x.tipo === 'entrada';
+    return '<button type="button" class="pg" data-pago="' + x.id + '" data-novo="' + (x.pago ? '' : '1') + '" aria-pressed="' + !!x.pago + '"><i aria-hidden="true">✓</i>' + (e ? (x.pago ? 'Recebido' : 'Marcar recebido') : (x.pago ? 'Pago' : 'Marcar pago')) + '</button>';
+  }
   function opcoes(id, l) { $(id).innerHTML = l.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join(''); }
   function pares(l) { return l.map(function (c) { return [c, c]; }); }
   function salvar(form, q, depois) {
@@ -271,16 +292,29 @@
     if (!aberto) return;
     if (tipo !== t || !$('v-cat').options.length) opcoes('v-cat', pares(CATS[t]));
     tipo = t;
+    marcarRep(repete);
     $('mov-tit').textContent = t === 'entrada' ? 'Dinheiro que entrou' : 'Dinheiro que saiu';
+    $('pago-rot').textContent = t === 'entrada' ? 'Já recebeu?' : 'Já foi pago?';
+    $('seg-pago').children[0].textContent = t === 'entrada' ? 'Já recebi' : 'Já paguei';
     $('v-desc').placeholder = t === 'entrada' ? 'Ex.: salário' : 'Ex.: aluguel';
     $('v-desc').focus();
   }
+  function marcarPago(v) {
+    jaPago = v;
+    Array.prototype.forEach.call($('seg-pago').children, function (x) { x.setAttribute('aria-pressed', !!x.dataset.p === v); });
+  }
+  $('seg-pago').onclick = function (e) { var b = e.target.closest('button'); if (b) marcarPago(!!b.dataset.p); };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pago]'); if (!b) return;
+    b.disabled = true;
+    sb.from('fin_movimentos').update({ pago: !!b.dataset.novo }).eq('id', b.dataset.pago).then(function (r) { if (r.error) { b.disabled = false; erro('Não consegui marcar. Tente de novo.'); } else carregar(); }, function () { b.disabled = false; erro('Sem conexão. Tente de novo.'); });
+  });
   function marcarRep(v) {
     repete = v;
     Array.prototype.forEach.call($('seg-rep').children, function (x) { x.setAttribute('aria-pressed', !!x.dataset.r === v); });
     var d = Number($('v-data').value.slice(8));
     $('rep-txt').hidden = !v;
-    $('rep-txt').textContent = d ? 'Vai ser lançado sozinho todo dia ' + d + (d > 28 ? ' (ou no último dia, em mês mais curto).' : '.') : 'Escolha a data para saber o dia.';
+    $('rep-txt').textContent = d ? (tipo === 'entrada' ? 'Vai entrar sozinho todo dia ' : 'Todo mês aparece em Contas a pagar, com vencimento no dia ') + d + (d > 28 ? ' (ou no último dia, em mês mais curto).' : '.') : 'Escolha a data para saber o dia.';
   }
   document.querySelector('.rapido').onclick = function (e) { var b = e.target.closest('button'); if (b) abrirMov(b.dataset.t); };
   $('mov-fechar').onclick = function () { abrirMov(''); };
@@ -290,9 +324,9 @@
     e.preventDefault(); var v = num($('v-valor').value); if (!(v > 0)) return erro('Digite um valor maior que zero.');
     var d = $('v-desc').value.trim(), c = $('v-cat').value, a = $('v-area').value, dt = $('v-data').value;
     salvar(this, repete
-      ? sb.rpc('fin_lancar_fixo', { p_tipo: tipo, p_valor: v, p_descricao: d, p_categoria: c, p_area: a, p_data: dt })
-      : sb.from('fin_movimentos').insert({ tipo: tipo, valor: v, descricao: d, categoria: c, area: a, data: dt }),
-      function () { $('v-desc').value = $('v-valor').value = ''; $('v-data').value = ds(new Date()); marcarRep(false); abrirMov(''); });
+      ? sb.rpc('fin_lancar_fixo', { p_tipo: tipo, p_valor: v, p_descricao: d, p_categoria: c, p_area: a, p_data: dt, p_pago: jaPago })
+      : sb.from('fin_movimentos').insert({ tipo: tipo, valor: v, descricao: d, categoria: c, area: a, data: dt, pago: jaPago }),
+      function () { $('v-desc').value = $('v-valor').value = ''; $('v-data').value = ds(new Date()); marcarPago(true); marcarRep(false); abrirMov(''); });
   };
 
   // --- fixos ---
