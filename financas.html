@@ -82,6 +82,7 @@
   .linha{flex-wrap:nowrap;} .botoes{display:flex;flex:none;}
   .selo{display:inline-block;font-weight:700;color:var(--g-am-txt) !important;}
   .sub-t{font-size:13px;font-weight:800;color:var(--g-txt3);display:flex;justify-content:space-between;padding:12px 0 8px;}
+  .sub-t{font-size:15px;} .st-ent{color:var(--g-ok);} .st-sai{color:var(--g-am-txt);}
   .acoes{display:flex;gap:10px;} .acoes .btn{flex:1;} .btn-sec{background:none;border:1px solid rgba(var(--g-ink-rgb),.25);color:var(--g-txt2);}
   .pg{min-height:44px;display:inline-flex;align-items:center;gap:8px;background:none;border:none;padding:0 6px;font-family:inherit;font-size:14px;font-weight:800;color:var(--g-txt2);cursor:pointer;margin-right:auto;}
   .pg i{width:24px;height:24px;border-radius:7px;border:2px solid var(--g-txt3);display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:15px;color:transparent;}
@@ -278,7 +279,7 @@
     }).join('') : '<div class="vazio">Nenhuma saída paga neste mês.</div>';
 
     $('fixos').innerHTML = fixos.length ? [['Entradas', fe, te], ['Saídas (despesas)', fs, tf]].map(function (g) {
-      return !g[1].length ? '' : '<div class="sub-t"><span>' + g[0] + '</span><span>' + rs(g[2]) + '</span></div>' + g[1].map(function (x) {
+      return !g[1].length ? '' : '<div class="sub-t ' + (g[1] === fe ? 'st-ent' : 'st-sai') + '"><span>' + g[0] + '</span><span>' + rs(g[2]) + '</span></div>' + g[1].map(function (x) {
         return '<div class="linha mov"><div class="c"><b>' + esc(x.nome) + '</b><span>' + (x.dia ? 'Todo dia ' + x.dia : 'Só previsão') + '</span></div><span class="valor">' + rs(x.valor) + '</span><div class="botoes"><button class="x" data-edita="' + x.id + '">Editar</button><button class="x" data-rot="Parar" data-tab="fin_custos_fixos" data-id="' + x.id + '">Parar</button></div></div>';
       }).join('');
     }).join('') : '<div class="vazio">Salário, aluguel, assinaturas: o que se repete todo mês. Lance em cima com “Todo mês” ou toque em “Tornar fixo” num lançamento.</div>';
