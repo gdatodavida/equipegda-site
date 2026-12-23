@@ -95,6 +95,7 @@
   @media (max-width:760px){
     main{padding:22px 14px 80px;} h1{font-size:34px;} .duas{grid-template-columns:minmax(0,1fr);gap:0;}
     .card{padding:16px;} .kpis{grid-template-columns:1fr 1fr;gap:8px;} .kpi{padding:14px;} .kpi .n{font-size:23px;}
+    .rapido button{font-size:15px;padding:6px 4px;}
     #seg-pagar{flex-direction:column;gap:6px;} .faixa{flex:none;width:100%;}
     .topo .mes{width:100%;justify-content:space-between;}
   }
@@ -111,7 +112,7 @@
   <div class="erro" id="erro" role="alert" hidden></div>
   <div class="rapido">
     <button type="button" class="r-ent" data-t="entrada" aria-expanded="false" aria-controls="cx-mov">+ Entrou</button>
-    <button type="button" class="r-sai" data-t="saida" aria-expanded="false" aria-controls="cx-mov">− Saiu</button>
+    <button type="button" class="r-sai" data-t="saida" aria-expanded="false" aria-controls="cx-mov">− Saídas (despesas)</button>
   </div>
   <section class="card" id="cx-mov" hidden>
     <h2 id="mov-tit"></h2>
@@ -152,7 +153,7 @@
       <details id="det-fixo"><summary id="fixo-sum">Adicionar fixo ou previsão</summary>
         <form id="f-fixo">
           <label class="cheio">Nome<input id="x-nome" maxlength="80" placeholder="Ex.: mercado" required></label>
-          <label>Tipo<select id="x-tipo"><option value="saida">Saída</option><option value="entrada">Entrada</option></select></label>
+          <label>Tipo<select id="x-tipo"><option value="saida">Saída (despesa)</option><option value="entrada">Entrada</option></select></label>
           <label>Valor<input id="x-valor" inputmode="decimal" placeholder="0,00" required></label>
           <label>Dia do mês<input id="x-dia" type="number" min="1" max="31" placeholder="Opcional"></label>
           <label>Categoria<select id="x-cat"></select></label>
@@ -264,7 +265,7 @@
       ? '<div class="vazio">Marque suas contas como “todo mês” e a sua meta aparece aqui.</div>'
       : '<div class="meta-n">' + rs(meta) + '</div><p class="txt">por mês</p><div class="trilho"><i style="width:' + Math.min(100, ent / meta * 100) + '%"></i></div><p class="txt">' +
         (quanto > 0 ? 'Entrou ' + rs(ent) + '. Faltam <b>' + rs(quanto) + '</b>.' : 'Meta batida neste mês.') + '</p>' +
-        '<div class="conta"><div><span>Saídas fixas</span><b>' + rs(tf) + '</b></div><div><span>Investir</span><b>' + rs(metas.investir_mes) + '</b></div><div><span>Guardar na reserva</span><b>' + rs(res) + '</b></div>' + (te ? '<div><span>Entradas fixas já previstas</span><b class="pos">' + rs(te) + '</b></div><div><span>' + (meta > te ? 'Falta buscar por fora' : 'Sobra prevista') + '</span><b>' + rs(Math.abs(meta - te)) + '</b></div>' : '') + '</div>';
+        '<div class="conta"><div><span>Saídas fixas (despesas)</span><b>' + rs(tf) + '</b></div><div><span>Investir</span><b>' + rs(metas.investir_mes) + '</b></div><div><span>Guardar na reserva</span><b>' + rs(res) + '</b></div>' + (te ? '<div><span>Entradas fixas já previstas</span><b class="pos">' + rs(te) + '</b></div><div><span>' + (meta > te ? 'Falta buscar por fora' : 'Sobra prevista') + '</span><b>' + rs(Math.abs(meta - te)) + '</b></div>' : '') + '</div>';
     $('meta').innerHTML += '<div class="conta"><div><span>Reserva guardada</span><b>' + rs(metas.reserva_atual) + ' de ' + rs(metas.reserva_alvo) + '</b></div></div>';
 
     // para onde foi
@@ -277,7 +278,7 @@
       return '<div class="barra"><div class="t"><span>' + esc(k) + '</span><span>' + rs(g[k]) + ' <small>' + Math.round(g[k] / tot * 100) + '%</small></span></div><div class="trilho"><i style="width:' + g[k] / g[ks[0]] * 100 + '%"></i></div></div>';
     }).join('') : '<div class="vazio">Nenhuma saída paga neste mês.</div>';
 
-    $('fixos').innerHTML = fixos.length ? [['Entradas', fe, te], ['Saídas', fs, tf]].map(function (g) {
+    $('fixos').innerHTML = fixos.length ? [['Entradas', fe, te], ['Saídas (despesas)', fs, tf]].map(function (g) {
       return !g[1].length ? '' : '<div class="sub-t"><span>' + g[0] + '</span><span>' + rs(g[2]) + '</span></div>' + g[1].map(function (x) {
         return '<div class="linha mov"><div class="c"><b>' + esc(x.nome) + '</b><span>' + (x.dia ? 'Todo dia ' + x.dia : 'Só previsão') + ' · ' + AREAS[x.area] + '</span></div><span class="valor">' + rs(x.valor) + '</span><div class="botoes"><button class="x" data-edita="' + x.id + '">Editar</button><button class="x" data-rot="Parar" data-tab="fin_custos_fixos" data-id="' + x.id + '">Parar</button></div></div>';
       }).join('');
@@ -330,7 +331,7 @@
     if (tipo !== t || !$('v-cat').options.length) opcoes('v-cat', pares(CATS[t]));
     tipo = t;
     marcarRep(repete);
-    $('mov-tit').textContent = t === 'entrada' ? 'Dinheiro que entrou' : 'Dinheiro que saiu';
+    $('mov-tit').textContent = t === 'entrada' ? 'Dinheiro que entrou' : 'Saídas (despesas)';
     $('pago-rot').textContent = t === 'entrada' ? 'Já recebeu?' : 'Já foi pago?';
     $('seg-pago').children[0].textContent = t === 'entrada' ? 'Já recebi' : 'Já paguei';
     $('v-desc').placeholder = t === 'entrada' ? 'Ex.: salário' : 'Ex.: aluguel';
