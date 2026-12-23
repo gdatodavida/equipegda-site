@@ -124,8 +124,7 @@
       <label class="cheio">O que foi<input id="v-desc" maxlength="80" required></label>
       <label>Valor<input id="v-valor" inputmode="decimal" placeholder="0,00" required></label>
       <label>Data<input id="v-data" type="date" required></label>
-      <label>Categoria<select id="v-cat"></select></label>
-      <label>De onde é<select id="v-area"></select></label>
+      <label class="cheio">Categoria<select id="v-cat"></select></label>
       <div class="cheio"><p class="rot" id="pago-rot"></p>
         <div class="seg" id="seg-pago"><button type="button" data-p="1" aria-pressed="true"></button><button type="button" data-p="" aria-pressed="false">Ainda não</button></div></div>
       <div class="cheio"><p class="rot">Repete?</p>
@@ -149,7 +148,7 @@
           <button class="btn cheio">Salvar objetivos</button>
         </form></details>
     </section>
-    <section class="card"><h2>Para onde foi o dinheiro</h2><div class="seg" id="seg-area" style="margin-bottom:18px"></div><div id="cats"></div></section>
+    <section class="card"><h2>Para onde foi o dinheiro</h2><div id="cats"></div></section>
   </div>
 
   <div class="duas">
@@ -161,7 +160,6 @@
           <label>Valor<input id="x-valor" inputmode="decimal" placeholder="0,00" required></label>
           <label>Dia do mês<input id="x-dia" type="number" min="1" max="31" placeholder="Opcional"></label>
           <label>Categoria<select id="x-cat"></select></label>
-          <label class="cheio">De onde é<select id="x-area"></select></label>
           <p class="txt cheio">Com dia, é lançado sozinho todo mês. Sem dia, conta só na meta, como uma média de mercado.</p>
           <button class="btn cheio" id="fixo-btn">Adicionar</button>
         </form></details>
@@ -180,12 +178,11 @@
 (function () {
   'use strict';
   var sb = window.gdaSupabase, $ = function (id) { return document.getElementById(id); };
-  var AREAS = { pessoal: 'Pessoal', gda: 'GDA', ativamob: 'ATIVAmob' };
   // Mesmas categorias que a Lara usa
   var CATS = { saida: ['Mercado', 'Alimentação', 'Moradia', 'Transporte', 'Contas da casa', 'Saúde', 'Lazer', 'Dívidas e parcelas', 'Trabalho e ferramentas', 'Investimento', 'Outros'],
                entrada: ['Corridas', 'GDA', 'ATIVAmob', 'Vendas', 'Serviços', 'Outros'] };
   var NOMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-  var agora = new Date(), mes = new Date(agora.getFullYear(), agora.getMonth(), 1), area = '', tipo = 'saida', repete = false, jaPago = true, abertas = [], abaPagar = '', cartao = '', editando = '', movs = [], fixos = [];
+  var agora = new Date(), mes = new Date(agora.getFullYear(), agora.getMonth(), 1), tipo = 'saida', repete = false, jaPago = true, abertas = [], abaPagar = '', cartao = '', editando = '', movs = [], fixos = [];
   var METAS0 = { investir_mes: 0, reserva_alvo: 1000, reserva_atual: 0, reserva_mes: 250 }, metas = METAS0;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -273,9 +270,7 @@
     $('meta').innerHTML += '<div class="conta"><div><span>Reserva guardada</span><b>' + rs(metas.reserva_atual) + ' de ' + rs(metas.reserva_alvo) + '</b></div></div>';
 
     // para onde foi
-    $('seg-area').innerHTML = [['', 'Tudo']].concat(Object.keys(AREAS).map(function (k) { return [k, AREAS[k]]; })).map(function (a) {
-      return '<button type="button" data-a="' + a[0] + '" aria-pressed="' + (a[0] === area) + '">' + a[1] + '</button>'; }).join('');
-    var sd = doTipo(pagos, 'saida').filter(function (x) { return !area || x.area === area; }), tot = soma(sd), g = {};
+    var sd = doTipo(pagos, 'saida'), tot = soma(sd), g = {};
     sd.forEach(function (x) { g[x.categoria] = (g[x.categoria] || 0) + Number(x.valor); });
     var ks = Object.keys(g).sort(function (a, b) { return g[b] - g[a]; });
     $('cats').innerHTML = ks.length ? ks.map(function (k) {
@@ -284,7 +279,7 @@
 
     $('fixos').innerHTML = fixos.length ? [['Entradas', fe, te], ['Saídas (despesas)', fs, tf]].map(function (g) {
       return !g[1].length ? '' : '<div class="sub-t"><span>' + g[0] + '</span><span>' + rs(g[2]) + '</span></div>' + g[1].map(function (x) {
-        return '<div class="linha mov"><div class="c"><b>' + esc(x.nome) + '</b><span>' + (x.dia ? 'Todo dia ' + x.dia : 'Só previsão') + ' · ' + AREAS[x.area] + '</span></div><span class="valor">' + rs(x.valor) + '</span><div class="botoes"><button class="x" data-edita="' + x.id + '">Editar</button><button class="x" data-rot="Parar" data-tab="fin_custos_fixos" data-id="' + x.id + '">Parar</button></div></div>';
+        return '<div class="linha mov"><div class="c"><b>' + esc(x.nome) + '</b><span>' + (x.dia ? 'Todo dia ' + x.dia : 'Só previsão') + '</span></div><span class="valor">' + rs(x.valor) + '</span><div class="botoes"><button class="x" data-edita="' + x.id + '">Editar</button><button class="x" data-rot="Parar" data-tab="fin_custos_fixos" data-id="' + x.id + '">Parar</button></div></div>';
       }).join('');
     }).join('') : '<div class="vazio">Salário, aluguel, assinaturas: o que se repete todo mês. Lance em cima com “Todo mês” ou toque em “Tornar fixo” num lançamento.</div>';
 
@@ -299,7 +294,7 @@
   }
 
   function linhaMov(x) {
-    return '<div class="linha mov"><div class="c"><b>' + esc(x.descricao) + '</b><span>' + x.data.slice(8) + '/' + x.data.slice(5, 7) + ' · ' + esc(x.categoria) + ' · ' + AREAS[x.area] + (x.fixo_id ? ' · <span class="selo">Todo mês</span>' : '') + '</span></div><span class="valor ' + (x.tipo === 'entrada' ? 'pos' : '') + '">' + (x.tipo === 'entrada' ? '+ ' : '− ') + rs(x.valor) + '</span><div class="botoes">' + botaoPago(x) + (x.fixo_id ? '' : '<button class="x" data-fixar="' + x.id + '">Tornar fixo</button>') + '<button class="x" data-rot="Apagar" data-tab="fin_movimentos" data-id="' + x.id + '">Apagar</button></div></div>';
+    return '<div class="linha mov"><div class="c"><b>' + esc(x.descricao) + '</b><span>' + x.data.slice(8) + '/' + x.data.slice(5, 7) + ' · ' + esc(x.categoria) + (x.fixo_id ? ' · <span class="selo">Todo mês</span>' : '') + '</span></div><span class="valor ' + (x.tipo === 'entrada' ? 'pos' : '') + '">' + (x.tipo === 'entrada' ? '+ ' : '− ') + rs(x.valor) + '</span><div class="botoes">' + botaoPago(x) + (x.fixo_id ? '' : '<button class="x" data-fixar="' + x.id + '">Tornar fixo</button>') + '<button class="x" data-rot="Apagar" data-tab="fin_movimentos" data-id="' + x.id + '">Apagar</button></div></div>';
   }
   function botaoPago(x) {
     var e = x.tipo === 'entrada';
@@ -325,7 +320,6 @@
     document.querySelector('[data-k="' + k + '"]').focus({ preventScroll: true });
   };
   $('seg-pagar').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var k = b.dataset.v; abaPagar = abaPagar === k ? '' : k; desenhar(); document.querySelector('[data-v="' + k + '"]').focus({ preventScroll: true }); };
-  $('seg-area').onclick = function (e) { var b = e.target.closest('button'); if (b) { area = b.dataset.a; desenhar(); } };
   // --- lançar (botões do topo) ---
   function abrirMov(t) {
     var aberto = t && !($('cx-mov').hidden === false && tipo === t);
@@ -364,10 +358,10 @@
   $('v-data').onchange = function () { marcarRep(repete); };
   $('f-mov').onsubmit = function (e) {
     e.preventDefault(); var v = num($('v-valor').value); if (!(v > 0)) return erro('Digite um valor maior que zero.');
-    var d = $('v-desc').value.trim(), c = $('v-cat').value, a = $('v-area').value, dt = $('v-data').value;
+    var d = $('v-desc').value.trim(), c = $('v-cat').value, dt = $('v-data').value;
     salvar(this, repete
-      ? sb.rpc('fin_lancar_fixo', { p_tipo: tipo, p_valor: v, p_descricao: d, p_categoria: c, p_area: a, p_data: dt, p_pago: jaPago })
-      : sb.from('fin_movimentos').insert({ tipo: tipo, valor: v, descricao: d, categoria: c, area: a, data: dt, pago: jaPago }),
+      ? sb.rpc('fin_lancar_fixo', { p_tipo: tipo, p_valor: v, p_descricao: d, p_categoria: c, p_area: 'pessoal', p_data: dt, p_pago: jaPago })
+      : sb.from('fin_movimentos').insert({ tipo: tipo, valor: v, descricao: d, categoria: c, area: 'pessoal', data: dt, pago: jaPago }),
       function () { $('v-desc').value = $('v-valor').value = ''; $('v-data').value = ds(new Date()); marcarPago(true); marcarRep(false); abrirMov(''); });
   };
 
@@ -380,7 +374,7 @@
   $('det-fixo').addEventListener('toggle', function () { if (!this.open) limparFixo(); });
   $('f-fixo').onsubmit = function (e) {
     e.preventDefault(); var v = num($('x-valor').value); if (!(v > 0)) return erro('Digite um valor maior que zero.');
-    var d = { tipo: $('x-tipo').value, nome: $('x-nome').value.trim(), valor: v, dia: Number($('x-dia').value) || null, categoria: $('x-cat').value, area: $('x-area').value };
+    var d = { tipo: $('x-tipo').value, nome: $('x-nome').value.trim(), valor: v, dia: Number($('x-dia').value) || null, categoria: $('x-cat').value };
     salvar(this, editando ? sb.from('fin_custos_fixos').update(d).eq('id', editando) : sb.from('fin_custos_fixos').insert(d), function () { limparFixo(); $('det-fixo').open = false; });
   };
   document.addEventListener('click', function (e) {
@@ -394,7 +388,7 @@
     var x = fixos.filter(function (f) { return f.id === b.dataset.edita; })[0]; if (!x) return;
     editando = x.id; $('x-tipo').value = x.tipo;
     opcoes('x-cat', pares(CATS[x.tipo].indexOf(x.categoria) < 0 ? CATS[x.tipo].concat(x.categoria) : CATS[x.tipo]));
-    $('x-nome').value = x.nome; $('x-valor').value = campo(x.valor); $('x-dia').value = x.dia || ''; $('x-cat').value = x.categoria; $('x-area').value = x.area;
+    $('x-nome').value = x.nome; $('x-valor').value = campo(x.valor); $('x-dia').value = x.dia || ''; $('x-cat').value = x.categoria;
     $('fixo-sum').textContent = 'Editando ' + x.nome; $('fixo-btn').textContent = 'Salvar';
     $('det-fixo').open = true; $('det-fixo').scrollIntoView({ block: 'center' });
   });
@@ -419,7 +413,6 @@
     Promise.resolve(sb.rpc('lembretes_privado_liberado')).then(function (r) {
       if (r.error || r.data !== true) { $('carregando').textContent = 'Esta página é particular.'; return; }
       opcoes('x-cat', pares(CATS.saida));
-      var ar = Object.keys(AREAS).map(function (k) { return [k, AREAS[k]]; }); opcoes('v-area', ar); opcoes('x-area', ar);
       $('v-data').value = ds(new Date());
       carregar().then(function () { $('carregando').hidden = true; $('tela').hidden = false; });
       document.addEventListener('visibilitychange', function () { if (!document.hidden) carregar(); });
