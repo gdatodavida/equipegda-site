@@ -26,6 +26,10 @@
   .card{background:var(--g-card);border:1px solid rgba(var(--g-ink-rgb),.10);border-radius:20px;padding:20px;margin-top:16px;min-width:0;}
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px;}
   .kpi{background:var(--g-card);border:1px solid rgba(var(--g-ink-rgb),.10);border-radius:16px;padding:16px;min-width:0;}
+  .kpi{font-family:inherit;text-align:left;cursor:pointer;width:100%;}
+  .kpi:hover{border-color:rgba(var(--g-ink-rgb),.35);} .kpi:focus-visible{outline:2px solid var(--g-am-txt);outline-offset:2px;}
+  .kpi[aria-expanded="true"]{border-color:var(--g-am-txt);box-shadow:inset 0 0 0 1px var(--g-am-txt);}
+  .kpi .l{display:flex;justify-content:space-between;gap:6px;} .kpi .l i{font-style:normal;transition:transform .15s;} .kpi[aria-expanded="true"] .l i{transform:rotate(180deg);}
   .kpi .l{font-size:13px;font-weight:700;color:var(--g-txt3);}
   .kpi .n{font-family:'Oswald',sans-serif;font-size:28px;font-weight:600;margin-top:4px;color:var(--g-txt);white-space:nowrap;}
   .pos{color:var(--g-ok) !important;} .neg{color:var(--g-erro) !important;}
@@ -124,6 +128,7 @@
     <div class="seg" id="seg-pagar"><button type="button" data-v="atraso"></button><button type="button" data-v="vencer"></button></div>
     <div id="pagar" style="margin-top:14px"></div></section>
   <div class="kpis" id="kpis"></div>
+  <section class="card" id="cx-det" aria-live="polite" hidden><h2 id="det-tit"></h2><div id="det"></div></section>
 
   <div class="duas">
     <section class="card"><h2>Quanto preciso faturar</h2><div id="meta"></div>
@@ -172,7 +177,7 @@
   var CATS = { saida: ['Mercado', 'Alimentação', 'Moradia', 'Transporte', 'Contas da casa', 'Saúde', 'Lazer', 'Dívidas e parcelas', 'Trabalho e ferramentas', 'Investimento', 'Outros'],
                entrada: ['Corridas', 'GDA', 'ATIVAmob', 'Vendas', 'Serviços', 'Outros'] };
   var NOMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-  var agora = new Date(), mes = new Date(agora.getFullYear(), agora.getMonth(), 1), area = '', tipo = 'saida', repete = false, jaPago = true, abertas = [], abaPagar = '', editando = '', movs = [], fixos = [];
+  var agora = new Date(), mes = new Date(agora.getFullYear(), agora.getMonth(), 1), area = '', tipo = 'saida', repete = false, jaPago = true, abertas = [], abaPagar = '', cartao = '', editando = '', movs = [], fixos = [];
   var METAS0 = { investir_mes: 0, reserva_alvo: 1000, reserva_atual: 0, reserva_mes: 250 }, metas = METAS0;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -221,9 +226,19 @@
     var aberto = soma(doTipo(l, 'saida')) - sai;
     $('mes').textContent = NOMES[mes.getMonth()] + ' de ' + mes.getFullYear();
     $('prox').disabled = maisMes(mes, 1) > new Date();
-    $('kpis').innerHTML = [['Entrou', ent, ''], ['Já paguei', sai, ''], ['Falta pagar', aberto, ''], [ent < sai ? 'Faltou' : 'Sobrou', Math.abs(ent - sai), ent < sai ? 'neg' : 'pos']].map(function (k) {
-      return '<div class="kpi"><div class="l">' + k[0] + '</div><div class="n ' + k[2] + '">' + rs(k[1]) + '</div></div>';
+    var cartoes = [
+      { id: 'entrou', nome: 'Entrou', v: ent, tit: 'O que entrou', l: doTipo(pagos, 'entrada'), vazio: 'Nada entrou neste mês ainda.' },
+      { id: 'paguei', nome: 'Já paguei', v: sai, tit: 'O que já paguei', l: doTipo(pagos, 'saida'), vazio: 'Nenhuma conta paga neste mês ainda.' },
+      { id: 'falta', nome: 'Falta pagar', v: aberto, tit: 'O que falta pagar neste mês', l: doTipo(l, 'saida').filter(function (x) { return !x.pago; }).reverse(), vazio: 'Nada em aberto neste mês.' },
+      { id: 'sobrou', nome: ent < sai ? 'Faltou' : 'Sobrou', v: Math.abs(ent - sai), cor: ent < sai ? 'neg' : 'pos', tit: 'Entradas e pagamentos do mês', l: pagos, vazio: 'Nenhum movimento neste mês ainda.' }
+    ];
+    $('kpis').innerHTML = cartoes.map(function (k) {
+      return '<button type="button" class="kpi" data-k="' + k.id + '" aria-controls="cx-det" aria-expanded="' + (k.id === cartao) + '"><div class="l">' + k.nome + '<i aria-hidden="true">▾</i></div><div class="n ' + (k.cor || '') + '">' + rs(k.v) + '</div></button>';
     }).join('');
+    var ck = cartoes.filter(function (k) { return k.id === cartao; })[0];
+    $('cx-det').hidden = !ck;
+    if (!ck) $('det').innerHTML = '';
+    if (ck) { $('det-tit').textContent = ck.tit; $('det').innerHTML = ck.l.length ? ck.l.map(linhaMov).join('') : '<div class="vazio">' + ck.vazio + '</div>'; }
 
     // valores a pagar: tudo que está em aberto até o fim do mês atual, seja qual for o mês na tela
     var h = ds(new Date()), depois = ent - sai - soma(abertas), noMes = ds(mes).slice(0, 7) === h.slice(0, 7);
@@ -274,11 +289,12 @@
       return '<div class="m" role="img" title="' + t + '" aria-label="' + t + '"><div class="cols"><i class="e" style="height:' + m.e / mx * 100 + '%"></i><i class="s" style="height:' + m.s / mx * 100 + '%"></i></div>' + NOMES[m.d.getMonth()].slice(0, 3) + '</div>';
     }).join('');
 
-    $('lista').innerHTML = l.length ? l.map(function (x) {
-      return '<div class="linha mov"><div class="c"><b>' + esc(x.descricao) + '</b><span>' + x.data.slice(8) + '/' + x.data.slice(5, 7) + ' · ' + esc(x.categoria) + ' · ' + AREAS[x.area] + (x.fixo_id ? ' · <span class="selo">Todo mês</span>' : '') + '</span></div><span class="valor ' + (x.tipo === 'entrada' ? 'pos' : '') + '">' + (x.tipo === 'entrada' ? '+ ' : '− ') + rs(x.valor) + '</span><div class="botoes">' + botaoPago(x) + (x.fixo_id ? '' : '<button class="x" data-fixar="' + x.id + '">Tornar fixo</button>') + '<button class="x" data-rot="Apagar" data-tab="fin_movimentos" data-id="' + x.id + '">Apagar</button></div></div>';
-    }).join('') : '<div class="vazio">Nada lançado neste mês ainda.</div>';
+    $('lista').innerHTML = l.length ? l.map(linhaMov).join('') : '<div class="vazio">Nada lançado neste mês ainda.</div>';
   }
 
+  function linhaMov(x) {
+    return '<div class="linha mov"><div class="c"><b>' + esc(x.descricao) + '</b><span>' + x.data.slice(8) + '/' + x.data.slice(5, 7) + ' · ' + esc(x.categoria) + ' · ' + AREAS[x.area] + (x.fixo_id ? ' · <span class="selo">Todo mês</span>' : '') + '</span></div><span class="valor ' + (x.tipo === 'entrada' ? 'pos' : '') + '">' + (x.tipo === 'entrada' ? '+ ' : '− ') + rs(x.valor) + '</span><div class="botoes">' + botaoPago(x) + (x.fixo_id ? '' : '<button class="x" data-fixar="' + x.id + '">Tornar fixo</button>') + '<button class="x" data-rot="Apagar" data-tab="fin_movimentos" data-id="' + x.id + '">Apagar</button></div></div>';
+  }
   function botaoPago(x) {
     var e = x.tipo === 'entrada';
     return '<button type="button" class="pg" data-pago="' + x.id + '" data-novo="' + (x.pago ? '' : '1') + '" aria-pressed="' + !!x.pago + '"><i aria-hidden="true">✓</i>' + (e ? (x.pago ? 'Recebido' : 'Marcar recebido') : (x.pago ? 'Pago' : 'Marcar pago')) + '</button>';
@@ -297,6 +313,11 @@
 
   $('ant').onclick = function () { mes = maisMes(mes, -1); carregar(); };
   $('prox').onclick = function () { mes = maisMes(mes, 1); carregar(); };
+  $('kpis').onclick = function (e) {
+    var b = e.target.closest('[data-k]'); if (!b) return;
+    var k = b.dataset.k; cartao = cartao === k ? '' : k; desenhar();
+    document.querySelector('[data-k="' + k + '"]').focus({ preventScroll: true });
+  };
   $('seg-pagar').onclick = function (e) { var b = e.target.closest('button'); if (b && !b.disabled) { abaPagar = b.dataset.v; desenhar(); } };
   $('seg-area').onclick = function (e) { var b = e.target.closest('button'); if (b) { area = b.dataset.a; desenhar(); } };
   // --- lançar (botões do topo) ---
