@@ -92,6 +92,7 @@
   #cx-pagar{margin-top:10px;} #seg-pagar{display:flex;gap:8px;}
   .faixa{--c:var(--g-mute-rgb);flex:1;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border-radius:12px;border:1px solid rgba(var(--c),.45);background:rgba(var(--c),.10);color:var(--g-txt);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:left;}
   .faixa{--c:var(--g-erro-rgb);background:none;} .faixa.at{background:rgba(var(--c),.16);border-color:rgb(var(--c));} .faixa span,.faixa b{color:var(--g-erro);} .faixa b{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .faixa.rec{--c:var(--g-verde-rgb);} .faixa.rec span,.faixa.rec b{color:var(--g-ok);}
   .faixa i{font-style:normal;color:var(--g-txt3);} .faixa[aria-expanded="true"] i{transform:rotate(180deg);} .faixa:focus-visible{outline:2px solid var(--g-am-txt);outline-offset:2px;}
   #pagar{margin-top:8px;padding:4px 14px;border-radius:14px;} #pagar .linha{padding:3px 0;} #pagar .linha:first-child{border-top:none;}
   #pagar .pg{margin:0;padding:0 4px;} #pagar .c b,#pagar .c span{display:inline;font-size:14px;} #pagar .c span{font-size:12px;margin-left:8px;white-space:nowrap;} #pagar .valor{font-size:14px;}
@@ -136,7 +137,7 @@
       <div class="cheio acoes"><button type="button" class="btn btn-sec" id="mov-fechar">Fechar</button><button class="btn" type="submit" data-principal>Lançar</button></div>
     </form>
   </section>
-  <section id="cx-pagar" aria-label="Valores a pagar" hidden><div id="seg-pagar"></div><div class="card" id="pagar" hidden></div></section>
+  <section id="cx-pagar" aria-label="Valores a pagar e a receber" hidden><div id="seg-pagar"></div><div class="card" id="pagar" hidden></div></section>
   <div class="kpis" id="kpis"></div>
   <section class="card" id="cx-det" aria-live="polite" hidden><h2 id="det-tit"></h2><div id="det"></div></section>
 
@@ -185,7 +186,7 @@
   var CATS = { saida: ['Mercado', 'Alimentação', 'Moradia', 'Transporte', 'Contas da casa', 'Saúde', 'Lazer', 'Dívidas e parcelas', 'Trabalho e ferramentas', 'Investimento', 'Outros'],
                entrada: ['Corridas', 'GDA', 'ATIVAmob', 'Vendas', 'Serviços', 'Outros'] };
   var NOMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-  var agora = new Date(), mes = new Date(agora.getFullYear(), agora.getMonth(), 1), tipo = 'saida', repete = false, jaPago = true, abertas = [], abaPagar = '', cartao = '', editando = '', movs = [], fixos = [];
+  var agora = new Date(), mes = new Date(agora.getFullYear(), agora.getMonth(), 1), tipo = 'saida', repete = false, jaPago = true, abertas = [], receber = [], abaPagar = '', cartao = '', editando = '', movs = [], fixos = [];
   var METAS0 = { investir_mes: 0, reserva_alvo: 1000, reserva_atual: 0, reserva_mes: 250 }, metas = METAS0;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -221,10 +222,11 @@
     return Promise.all([buscarMovs(ds(maisMes(mes, -5)), ds(maisMes(mes, 1)), 0, []),
       sb.from('fin_custos_fixos').select('*').eq('ativo', true).order('dia', { nullsFirst: false }),
       sb.from('fin_metas').select('*').maybeSingle(),
-      sb.from('fin_movimentos').select('*').eq('tipo', 'saida').eq('pago', false).lt('data', ds(maisMes(new Date(), 1))).order('data')]); }).then(function (r) {
+      sb.from('fin_movimentos').select('*').eq('tipo', 'saida').eq('pago', false).lt('data', ds(maisMes(new Date(), 1))).order('data'),
+      sb.from('fin_movimentos').select('*').eq('tipo', 'entrada').eq('pago', false).order('data')]); }).then(function (r) {
       if (meu !== pedido) return;
-      if (r[1].error || r[2].error || r[3].error) throw r[1].error || r[2].error || r[3].error;
-      movs = r[0]; abertas = r[3].data; fixos = r[1].data; metas = r[2].data || METAS0; erro(''); desenhar();
+      if (r[1].error || r[2].error || r[3].error || r[4].error) throw r[1].error || r[2].error || r[3].error || r[4].error;
+      movs = r[0]; abertas = r[3].data; receber = r[4].data; fixos = r[1].data; metas = r[2].data || METAS0; erro(''); desenhar();
     }).catch(function (e) { console.error('[Finanças]', e); erro('Não consegui carregar agora. Confira a internet e atualize a página.'); });
   }
 
@@ -250,17 +252,18 @@
 
     // valores a pagar: tudo que está em aberto até o fim do mês atual, seja qual for o mês na tela
     var h = ds(new Date()), depois = ent - sai - soma(abertas), noMes = ds(mes).slice(0, 7) === h.slice(0, 7);
-    var g2 = { atraso: abertas.filter(function (x) { return x.data < h; }), vencer: abertas.filter(function (x) { return x.data >= h; }) };
+    var g2 = { atraso: abertas.filter(function (x) { return x.data < h; }), vencer: abertas.filter(function (x) { return x.data >= h; }), receber: receber };
+    var NOMEF = { atraso: 'Em atraso', vencer: 'A vencer', receber: 'A receber' }, CORF = { atraso: ' at', vencer: '', receber: ' rec' }, rec = abaPagar === 'receber';
     // faixa fina: fechada até a pessoa tocar
     if (abaPagar && !g2[abaPagar].length) abaPagar = '';
-    $('cx-pagar').hidden = !abertas.length;
-    $('seg-pagar').innerHTML = ['atraso', 'vencer'].filter(function (k) { return g2[k].length; }).map(function (k) {
-      return '<button type="button" class="faixa' + (k === 'atraso' ? ' at' : '') + '" data-v="' + k + '" aria-controls="pagar" aria-expanded="' + (k === abaPagar) + '"><span>' + (k === 'atraso' ? 'Em atraso' : 'A vencer') + ' (' + g2[k].length + ')</span><b>' + rs(soma(g2[k])) + '</b><i aria-hidden="true">▾</i></button>';
+    $('cx-pagar').hidden = !abertas.length && !receber.length;
+    $('seg-pagar').innerHTML = ['atraso', 'vencer', 'receber'].filter(function (k) { return g2[k].length; }).map(function (k) {
+      return '<button type="button" class="faixa' + CORF[k] + '" data-v="' + k + '" aria-controls="pagar" aria-expanded="' + (k === abaPagar) + '"><span>' + NOMEF[k] + ' (' + g2[k].length + ')</span><b>' + rs(soma(g2[k])) + '</b><i aria-hidden="true">▾</i></button>';
     }).join('');
     $('pagar').hidden = !abaPagar;
     $('pagar').innerHTML = !abaPagar ? '' : g2[abaPagar].map(function (x) {
-      return '<div class="linha"><button type="button" class="pg" data-pago="' + x.id + '" data-novo="1" aria-pressed="false" aria-label="Marcar ' + esc(x.descricao) + ' como pago" title="Marcar pago"><i aria-hidden="true">✓</i></button><div class="c"><b>' + esc(x.descricao) + '</b><span class="' + (x.data < h ? 'tarde' : '') + '">' + (x.data < h ? 'Venceu ' : x.data === h ? 'Vence hoje, ' : 'Vence ') + x.data.slice(8) + '/' + x.data.slice(5, 7) + '</span></div><span class="valor c-dev">' + rs(x.valor) + '</span></div>';
-    }).join('') + (noMes ? '<div class="conta"><div><span>' + (depois < 0 ? 'Vai faltar' : 'Vai sobrar') + ' depois de pagar tudo</span><b class="' + (depois < 0 ? 'c-dev' : 'c-ent') + '">' + rs(Math.abs(depois)) + '</b></div></div>' : '');
+      return '<div class="linha"><button type="button" class="pg" data-pago="' + x.id + '" data-novo="1"' + (rec ? ' data-hoje="1"' : '') + ' aria-pressed="false" aria-label="Marcar ' + esc(x.descricao) + ' como ' + (rec ? 'recebido' : 'pago') + '" title="Marcar ' + (rec ? 'recebido' : 'pago') + '"><i aria-hidden="true">✓</i></button><div class="c"><b>' + esc(x.descricao) + '</b><span class="' + (!rec && x.data < h ? 'tarde' : '') + '">' + (rec ? (x.data > h ? 'Previsto para ' : 'Desde ') : x.data < h ? 'Venceu ' : x.data === h ? 'Vence hoje, ' : 'Vence ') + x.data.slice(8) + '/' + x.data.slice(5, 7) + '</span></div><span class="valor ' + (rec ? 'c-ent' : 'c-dev') + '">' + rs(x.valor) + '</span></div>';
+    }).join('') + (noMes && !rec ? '<div class="conta"><div><span>' + (depois < 0 ? 'Vai faltar' : 'Vai sobrar') + ' depois de pagar tudo</span><b class="' + (depois < 0 ? 'c-dev' : 'c-ent') + '">' + rs(Math.abs(depois)) + '</b></div></div>' : '');
 
     // meta = custos mensais + investir + reserva (só enquanto a reserva não está completa)
     var fs = doTipo(fixos, 'saida'), fe = doTipo(fixos, 'entrada'), tf = soma(fs), te = soma(fe), falta = Math.max(0, metas.reserva_alvo - metas.reserva_atual), res = Math.min(Number(metas.reserva_mes), falta), meta = tf + Number(metas.investir_mes) + res;
@@ -348,7 +351,9 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-pago]'); if (!b) return;
     b.disabled = true;
-    sb.from('fin_movimentos').update({ pago: !!b.dataset.novo }).eq('id', b.dataset.pago).then(function (r) { if (r.error) { b.disabled = false; erro('Não consegui marcar. Tente de novo.'); } else carregar(); }, function () { b.disabled = false; erro('Sem conexão. Tente de novo.'); });
+    // valor a receber conta no dia em que o dinheiro entrou de verdade
+    var muda = { pago: !!b.dataset.novo }; if (b.dataset.hoje) muda.data = ds(new Date());
+    sb.from('fin_movimentos').update(muda).eq('id', b.dataset.pago).then(function (r) { if (r.error) { b.disabled = false; erro('Não consegui marcar. Tente de novo.'); } else carregar(); }, function () { b.disabled = false; erro('Sem conexão. Tente de novo.'); });
   });
   function marcarRep(v) {
     repete = v;
