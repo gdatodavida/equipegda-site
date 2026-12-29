@@ -172,7 +172,7 @@
       <div class="legenda"><span><i class="e"></i>Entradas</span><span><i class="s"></i>Saídas</span></div></section>
   </div>
 
-  <section class="card"><h2>Lançamentos do mês</h2>
+  <section class="card"><h2 id="lista-tit">Lançamentos do mês</h2>
     <div id="lista" style="margin-top:12px"></div>
   </section>
 </main>
@@ -205,6 +205,15 @@
   function soma(l) { return l.reduce(function (a, x) { return a + Number(x.valor); }, 0); }
   function doTipo(l, t) { return l.filter(function (x) { return x.tipo === t; }); }
   function doMes(d) { var k = ds(d).slice(0, 7); return movs.filter(function (x) { return x.data.slice(0, 7) === k; }); }
+  // meses à frente: as contas fixas que ainda não foram lançadas entram como previsão (nada é gravado)
+  function previstos(d) {
+    var k = ds(d).slice(0, 7), ult = maisMes(d, 1); ult.setDate(0);
+    return fixos.filter(function (f) {
+      return f.dia && (!f.lancado_ate || f.lancado_ate.slice(0, 7) < k) && !movs.some(function (x) { return x.fixo_id === f.id && x.data.slice(0, 7) === k; });
+    }).map(function (f) {
+      return { previsto: true, tipo: f.tipo, valor: f.valor, descricao: f.nome, categoria: f.categoria, data: k + '-' + pad(Math.min(f.dia, ult.getDate())), fixo_id: f.id, pago: false };
+    });
+  }
   function erro(m) { $('erro').textContent = m || ''; $('erro').hidden = !m; if (m) $('erro').scrollIntoView({ block: 'center' }); }
 
   function buscarMovs(de, ate, ini, acc) {
@@ -232,16 +241,25 @@
 
   function desenhar() {
     // totais contam só o que foi pago/recebido de verdade
-    var l = doMes(mes), pagos = l.filter(function (x) { return x.pago; }), ent = soma(doTipo(pagos, 'entrada')), sai = soma(doTipo(pagos, 'saida'));
+    var futuro = mes > new Date(), l = doMes(mes);
+    if (futuro) l = l.concat(previstos(mes)).sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : 0; });
+    var pagos = l.filter(function (x) { return x.pago; }), ent = soma(doTipo(pagos, 'entrada')), sai = soma(doTipo(pagos, 'saida'));
     var aberto = soma(doTipo(l, 'saida')) - sai;
     $('mes').textContent = NOMES[mes.getMonth()] + ' de ' + mes.getFullYear();
-    $('prox').disabled = maisMes(mes, 1) > new Date();
+    $('prox').disabled = mes >= maisMes(new Date(), 12);
     var cartoes = [
       { id: 'entrou', nome: 'Entradas', v: ent, cor: 'c-ent', tit: 'Entradas do mês', l: doTipo(pagos, 'entrada'), vazio: 'Nada entrou neste mês ainda.' },
       { id: 'paguei', nome: 'Já paguei', v: sai, cor: 'c-sai', tit: 'O que já paguei', l: doTipo(pagos, 'saida'), vazio: 'Nenhuma conta paga neste mês ainda.' },
       { id: 'falta', nome: 'Falta pagar', v: aberto, cor: aberto > 0 ? 'c-dev' : '', tit: 'O que falta pagar neste mês', l: doTipo(l, 'saida').filter(function (x) { return !x.pago; }).reverse(), vazio: 'Nada em aberto neste mês.' },
       { id: 'sobrou', nome: ent < sai ? 'Faltou' : 'Sobrou', v: Math.abs(ent - sai), cor: ent < sai ? 'c-dev' : 'c-ent', tit: 'Entradas e pagamentos do mês', l: pagos, vazio: 'Nenhum movimento neste mês ainda.' }
     ];
+    if (futuro) {
+      // mês que ainda não chegou: mostra o que está previsto, não só o que já entrou ou saiu
+      var le = doTipo(l, 'entrada'), sobra = soma(le) - sai - aberto;
+      cartoes[0].nome = cartoes[0].tit = 'Entradas previstas'; cartoes[0].v = soma(le); cartoes[0].l = le.slice().reverse(); cartoes[0].vazio = 'Nenhuma entrada prevista para este mês.';
+      cartoes[2].nome = 'A pagar'; cartoes[2].tit = 'Contas a pagar em ' + NOMES[mes.getMonth()]; cartoes[2].vazio = 'Nenhuma conta prevista para este mês.';
+      cartoes[3] = { id: 'sobrou', nome: sobra < 0 ? 'Deve faltar' : 'Deve sobrar', v: Math.abs(sobra), cor: sobra < 0 ? 'c-dev' : 'c-ent', tit: 'Previsão do mês', l: l.slice().reverse(), vazio: 'Nada previsto para este mês.' };
+    }
     $('kpis').innerHTML = cartoes.map(function (k) {
       return '<button type="button" class="kpi" data-k="' + k.id + '" aria-controls="cx-det" aria-expanded="' + (k.id === cartao) + '"><div class="l">' + k.nome + '<i aria-hidden="true">▾</i></div><div class="n ' + (k.cor || '') + '">' + rs(k.v) + '</div></button>';
     }).join('');
@@ -296,11 +314,12 @@
       return '<div class="m" role="img" title="' + t + '" aria-label="' + t + '"><div class="cols"><i class="e" style="height:' + m.e / mx * 100 + '%"></i><i class="s" style="height:' + m.s / mx * 100 + '%"></i></div>' + NOMES[m.d.getMonth()].slice(0, 3) + '</div>';
     }).join('');
 
-    $('lista').innerHTML = l.length ? l.map(linhaMov).join('') : '<div class="vazio">Nada lançado neste mês ainda.</div>';
+    $('lista-tit').textContent = futuro ? 'Previsto para o mês' : 'Lançamentos do mês';
+    $('lista').innerHTML = l.length ? (futuro ? l.slice().reverse() : l).map(linhaMov).join('') : '<div class="vazio">Nada lançado neste mês ainda.</div>';
   }
 
   function linhaMov(x) {
-    return '<div class="linha mov"><div class="c"><b>' + esc(x.descricao) + '</b><span>' + x.data.slice(8) + '/' + x.data.slice(5, 7) + ' · ' + esc(x.categoria) + (x.fixo_id ? ' · <span class="selo">Todo mês</span>' : '') + '</span></div><span class="valor ' + (x.tipo === 'entrada' ? 'c-ent' : x.pago ? 'c-sai' : 'c-dev') + '">' + (x.tipo === 'entrada' ? '+ ' : '− ') + rs(x.valor) + '</span><div class="botoes">' + botaoPago(x) + (x.fixo_id ? '' : '<button class="x" data-fixar="' + x.id + '">Tornar fixo</button>') + '<button class="x" data-rot="Apagar" data-tab="fin_movimentos" data-id="' + x.id + '">Apagar</button></div></div>';
+    return '<div class="linha mov"><div class="c"><b>' + esc(x.descricao) + '</b><span>' + x.data.slice(8) + '/' + x.data.slice(5, 7) + ' · ' + esc(x.categoria) + (x.fixo_id ? ' · <span class="selo">Todo mês</span>' : '') + '</span></div><span class="valor ' + (x.tipo === 'entrada' ? 'c-ent' : x.pago ? 'c-sai' : 'c-dev') + '">' + (x.tipo === 'entrada' ? '+ ' : '− ') + rs(x.valor) + '</span>' + (x.previsto ? '</div>' : '<div class="botoes">' + botaoPago(x) + (x.fixo_id ? '' : '<button class="x" data-fixar="' + x.id + '">Tornar fixo</button>') + '<button class="x" data-rot="Apagar" data-tab="fin_movimentos" data-id="' + x.id + '">Apagar</button></div></div>');
   }
   function botaoPago(x) {
     var e = x.tipo === 'entrada';
